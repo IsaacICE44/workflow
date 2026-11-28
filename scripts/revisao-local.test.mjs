@@ -1,0 +1,508 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { discoverInstalled, loadCatalog, pluginRoot } from './catalogo.mjs';
+
+const run = promisify(execFile);
+const script = join(pluginRoot, 'scripts', 'revisao-local.mjs');
+
+async function tempDir() {
+  return mkdtemp(join(tmpdir(), 'workflow-revisao-'));
+}
+
+test('o catálogo padrão tem 12 executores e 12 críticos pareados, todos definidos no plugin', async () => {
+  const { executors, critics } = await loadCatalog();
+  assert.equal(executors.length, 12);
+  assert.equal(critics.length, 12);
+  for (const executor of executors) {
+    const critic = critics.find(agent => agent.name === executor.pair);
+    assert.ok(critic, 'sem crítico para ' + executor.name);
+    assert.equal(critic.pair, executor.name);
+    assert.equal(executor.source, 'plugin');
+    assert.ok(executor.instructions.length > 100, 'instruções vazias em ' + executor.name);
+    assert.ok(critic.instructions.includes(executor.name), critic.name + ' não cita seu par');
+  }
+});
+
+test('um agente extra entra pela configuração sem editar o script', async () => {
+  const dir = await tempDir();
+  await writeFile(join(dir, 'critico-seguranca.md'),
+    '---\nname: critico-seguranca\ndescription: Segurança.\ntools: Read, Grep\n---\n\nVerifique segredos e entradas não validadas.\n');
+  const config = join(dir, 'local.json');
+  await writeFile(config, JSON.stringify({
+    modelos: { seguranca: 'http://localhost:9000' },
+    extras: [
+      { papel: 'critico', arquivo: 'critico-seguranca.md', especialidade: 'segurança', modelo: 'seguranca', ferramentas: ['Read'] },
+      { nome: 'documentador', papel: 'executor', especialidade: 'documentação', modelo: 'raciocinio', instrucoes: 'Documente a entrega.' },
+    ],
+    atribuicoes: { planner: 'codigo' },
+  }));
+  const { stdout } = await run(process.execPath, [script, '--listar', '--json', '--config', config]);
+  const listed = JSON.parse(stdout);
+  assert.equal(listed.executors.length, 13);
+  assert.equal(listed.critics.length, 13);
+  const extra = listed.critics.find(agent => agent.name === 'critico-seguranca');
+  assert.deepEqual([extra.source, extra.model, extra.tools], ['configuracao', 'seguranca', ['Read']]);
+  assert.equal(listed.executors.find(agent => agent.name === 'planner').model, 'codigo');
+});
+
+test('agentes de plugins instalados entram com --incluir, lidos da instalação sem cópia', async () => {
+  const dir = await tempDir();
+  const plugin = join(dir, 'cache', 'outro', '1.0.0');
+  await mkdir(join(plugin, 'agents'), { recursive: true });
+  await writeFile(join(plugin, 'agents', 'go-reviewer.md'),
+    '---\nname: go-reviewer\ndescription: Revisa Go.\ntools: Read\n---\n\nRevise código Go.\n');
+  await writeFile(join(plugin, 'agents', 'docs-writer.md'),
+    '---\nname: docs-writer\ndescription: Escreve docs.\n---\n\nEscreva documentação.\n');
+  await mkdir(join(dir, 'plugins'));
+  await writeFile(join(dir, 'plugins', 'installed_plugins.json'), JSON.stringify({
+    version: 2,
+    plugins: {
+      'outro@loja': [{ installPath: plugin, version: '1.0.0' }],
+      'desligado@loja': [{ installPath: plugin, version: '1.0.0' }],
+    },
+  }));
+  await writeFile(join(dir, 'settings.json'), JSON.stringify({ enabledPlugins: { 'desligado@loja': false } }));
+
+  const installed = await discoverInstalled({ dir });
+  assert.deepEqual(installed.map(agent => [agent.name, agent.role]),
+    [['outro:docs-writer', 'executor'], ['outro:go-reviewer', 'critico']]);
+
+  const all = await loadCatalog({ include: ['outro:*'], installedDir: dir });
+  assert.equal(all.executors.length, 13);
+  assert.equal(all.critics.length, 13);
+  assert.match(all.critics.at(-1).source, /^instalado:outro@loja@1\.0\.0$/);
+
+  await assert.rejects(loadCatalog({ include: ['outro:inexistente'], installedDir: dir }), /Nenhum agente instalado/);
+});
+
+test('endpoints fora deste computador são recusados', async () => {
+  const dir = await tempDir();
+  const config = join(dir, 'remoto.json');
+  await writeFile(config, JSON.stringify({ modelos: { raciocinio: 'https://api.example.com' } }));
+  await assert.rejects(loadCatalog({ configPath: config }), /precisa apontar para este computador/);
+});
+
+test('rodada completa: 144 pareceres, correção do executor reprovado e aprovação', async () => {
+  const calls = [];
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    let content;
+    if (response_format) {
+      const keys = /exatamente estas chaves: ([^\n]+)\./.exec(messages[0].content)[1].split(', ');
+      calls.push('critico:' + input.pair);
+      content = JSON.stringify(Object.fromEntries(keys.map(key => {
+        const wrong = input.drafts[key].includes('ERRO');
+        return [key, {
+          status: wrong ? 'revise' : 'approve',
+          criterio: 'escala',
+          evidence: wrong ? 'A entrega declara escala 0.01.' : 'Entrega consistente.',
+          suggestion: wrong ? 'Use escala 1.0.' : '',
+        }];
+      })));
+    } else {
+      calls.push('executor:' + input.name);
+      content = input.feedback.length ? 'corrigido: escala 1.0'
+        : input.name === 'implementador-3d' ? 'ERRO: escala 0.01' : 'ok: ' + input.name;
+    }
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    const brief = join(dir, 'pedido.txt');
+    const output = join(dir, 'relatorio.json');
+    const model = { url, contexto: 32768 };
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    await writeFile(brief, 'Exportar um cubo de 1 m como FBX e importar no Unreal com 100 cm.');
+    const { stdout } = await run(process.execPath, [script, brief, output, '3', '--config', config]);
+    assert.match(stdout, /aprovado pelos críticos/);
+
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.rounds.length, 2);
+    const [first, second] = report.rounds;
+    assert.equal(first.pareceres, 144);
+    assert.equal(Object.keys(first.reviews).length, 12);
+    assert.equal(first.reviews['critico-implementacao-3d']['implementador-3d'].status, 'revise');
+    // A correção do implementador reabre quem depende dele: revisor visual e revisor de entrega.
+    assert.deepEqual(second.revised, ['implementador-3d', 'revisor-visual-3d', 'delivery-reviewer']);
+    assert.deepEqual(second.reabertos.map(item => item.agente), ['revisor-visual-3d', 'delivery-reviewer']);
+    assert.ok(second.resolvidos.includes('critico-implementacao-3d→implementador-3d'));
+    assert.deepEqual(second.abertos, []);
+    assert.notEqual(first.versao, second.versao);
+    assert.equal(second.pareceres, 144);
+    assert.equal(calls.length, 24 + 3 + 12);
+    // O implementador recebeu a entrega do planejador 3D, de que depende.
+    assert.equal(first.drafts['planejador-3d'], 'ok: planejador-3d');
+  } finally {
+    server.close();
+  }
+});
+
+const fixture = join(pluginRoot, 'scripts', 'fixtures', 'llama-falso.mjs');
+
+async function approvingServer() {
+  const server = createServer(async (request, response) => {
+    if (request.url === '/health') return response.end('{"status":"ok"}');
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    const content = response_format
+      ? JSON.stringify(Object.fromEntries(/exatamente estas chaves: ([^\n]+)\./.exec(messages[0].content)[1].split(', ')
+        .map(key => [key, { status: 'approve', criterio: 'geral', evidence: 'ok', suggestion: '' }])))
+      : 'ok: ' + input.name + ' ' + 'evidência '.repeat(140);
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return server;
+}
+
+async function freePort() {
+  const probe = createServer();
+  await new Promise(resolve => probe.listen(0, '127.0.0.1', resolve));
+  const { port } = probe.address();
+  await new Promise(resolve => probe.close(resolve));
+  return port;
+}
+
+async function portAnswers(url) {
+  try {
+    await fetch(url + '/health', { signal: AbortSignal.timeout(1_000) });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+test('um modelo por vez: o Workflow inicia e encerra cada motor e envia a imagem só ao modelo visual', async () => {
+  const dir = await tempDir();
+  const log = join(dir, 'motores.log');
+  const ports = [await freePort(), await freePort(), await freePort()];
+  const model = (key, offset, extra = {}) => ({
+    url: 'http://127.0.0.1:' + ports[offset], contexto: 32768, ...extra,
+    comando: [process.execPath, fixture, '--port', '{porta}', '--nome', key, '--log', log, '--contexto', '{contexto}'],
+  });
+  const config = join(dir, 'local.json');
+  await writeFile(config, JSON.stringify({
+    modelos: { raciocinio: model('raciocinio', 0), codigo: model('codigo', 1), visao: model('visao', 2, { imagens: true }) },
+  }));
+  const brief = join(dir, 'pedido.txt');
+  const image = join(dir, 'render.png');
+  await writeFile(brief, 'Revisar o render do cubo.');
+  await writeFile(image, Buffer.from('89504e470d0a1a0a', 'hex'));
+  const output = join(dir, 'relatorio.json');
+  const { stdout } = await run(process.execPath, [script, brief, output, '1', '--config', config, '--imagem', image]);
+  assert.match(stdout, /aprovado pelos críticos/);
+
+  const report = JSON.parse(await readFile(output, 'utf8'));
+  const events = report.motor.filter(event => event.evento !== 'pronto');
+  // Nunca há dois motores ligados: cada início vem depois do encerramento do anterior.
+  let loaded = null;
+  for (const event of events) {
+    if (event.evento === 'iniciar') { assert.equal(loaded, null, 'dois modelos carregados'); loaded = event.modelo; }
+    else { assert.equal(event.modelo, loaded); loaded = null; }
+  }
+  assert.equal(loaded, null, 'motor ficou ligado no fim');
+  const starts = events.filter(event => event.evento === 'iniciar').length;
+  assert.ok(starts <= 10, 'trocas de modelo demais: ' + starts);
+
+  const calls = (await readFile(log, 'utf8')).trim().split('\n').map(line => JSON.parse(line))
+    .filter(entry => entry.event.startsWith('call:'));
+  assert.equal(calls.length, 24);
+  for (const call of calls) assert.equal(call.event.endsWith(':img1'), call.name === 'visao', call.event);
+  // Os processos foram realmente encerrados: nenhuma porta continua respondendo.
+  for (const port of ports) assert.equal(await portAnswers('http://127.0.0.1:' + port), false, 'porta ' + port + ' ainda responde');
+});
+
+test('porta já ocupada por outro servidor é recusada em vez de usar o modelo errado', async () => {
+  const intruder = await approvingServer();
+  try {
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: {
+      url: 'http://127.0.0.1:' + intruder.address().port, contexto: 32768,
+      comando: [process.execPath, fixture, '--port', '{porta}', '--nome', 'r', '--log', join(dir, 'm.log'), '--contexto', '{contexto}'],
+    } } }));
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'Teste.');
+    await assert.rejects(run(process.execPath, [script, brief, join(dir, 'r.json'), '1', '--config', config]),
+      error => /já está em uso/.test(error.stderr));
+  } finally {
+    intruder.close();
+  }
+});
+
+test('JSON inválido de um crítico divide o lote e vira pendência em vez de interromper a rodada', async () => {
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    let content;
+    if (response_format) {
+      const keys = /exatamente estas chaves: ([^\n]+)\./.exec(messages[0].content)[1].split(', ');
+      // Sempre que o lote contém o planner, o modelo devolve um parecer sem evidência.
+      content = JSON.stringify(Object.fromEntries(keys.map(key => [key, keys.includes('planner')
+        ? { status: 'approve' } : { status: 'approve', criterio: 'geral', evidence: 'ok', suggestion: '' }])));
+    } else {
+      content = 'ok: ' + input.name;
+    }
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const model = { url, contexto: 32768 };
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'Teste.');
+    const output = join(dir, 'relatorio.json');
+    await assert.rejects(run(process.execPath, [script, brief, output, '1', '--config', config]), error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    const [first] = report.rounds;
+    assert.equal(first.pareceres, 144);
+    assert.ok(first.lotes_divididos >= 12, 'cada crítico deveria dividir o lote: ' + first.lotes_divididos);
+    for (const critic of Object.keys(first.reviews)) {
+      assert.equal(first.reviews[critic].planner.origem, 'orquestrador');
+      assert.equal(first.reviews[critic].architect.status, 'approve');
+    }
+    assert.equal(report.status, 'impasse: recursos locais insuficientes');
+  } finally {
+    server.close();
+  }
+});
+
+test('contexto de 2.048 tokens: divide revisões em lotes e registra o que não coube', async () => {
+  const server = await approvingServer();
+  try {
+    const url = 'http://127.0.0.1:' + server.address().port;
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    await writeFile(config, JSON.stringify({
+      modelos: { raciocinio: url, codigo: url, visao: url },
+      extras: [{ nome: 'executor-extenso', papel: 'executor', especialidade: 'teste', modelo: 'raciocinio', instrucoes: 'Regra detalhada. '.repeat(400) }],
+    }));
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'Exportar um cubo de 1 m como FBX.');
+    const output = join(dir, 'relatorio.json');
+    await assert.rejects(run(process.execPath, [script, brief, output, '2', '--config', config]), error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.status, 'impasse: recursos locais insuficientes');
+    const [first] = report.rounds;
+    // Os 24 agentes próprios cabem em 2.048 tokens; só o extra extenso fica pendente.
+    assert.deepEqual(first.pendentes.map(item => item.agente), ['executor-extenso']);
+    assert.equal(first.pareceres, 12 * 13);
+    assert.ok(first.lotes > 12, 'esperava mais de um lote por crítico, veio ' + first.lotes);
+    const item = first.reviews['critico-revisao-codigo']['executor-extenso'];
+    assert.deepEqual([item.status, item.origem], ['blocked', 'orquestrador']);
+    assert.equal(first.reviews['critico-revisao-codigo']['code-reviewer'].status, 'approve');
+  } finally {
+    server.close();
+  }
+});
+
+test('arquivo de pesos ilegível é apontado antes de iniciar o motor', async () => {
+  const dir = await tempDir();
+  const config = join(dir, 'local.json');
+  await writeFile(config, JSON.stringify({ modelos: { raciocinio: {
+    url: 'http://127.0.0.1:43999', arquivo: join(dir, 'nao-existe.gguf'), comando: ['llama-server', '-m', '{arquivo}', '-c', '{contexto}'],
+  } } }));
+  const brief = join(dir, 'pedido.txt');
+  await writeFile(brief, 'Teste.');
+  await assert.rejects(run(process.execPath, [script, brief, join(dir, 'r.json'), '1', '--config', config]),
+    error => /não pode ser lido/.test(error.stderr));
+});
+
+test('respostas reais de modelos locais: JSON em cercas ```json e saída cortada no limite', async () => {
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    let choice;
+    if (response_format) {
+      const keys = /exatamente estas chaves: ([^\n]+)\./.exec(messages[0].content)[1].split(', ');
+      const json = JSON.stringify(Object.fromEntries(keys.map(key => [key, { status: 'approve', criterio: 'geral', evidence: 'ok', suggestion: '' }])));
+      choice = { finish_reason: 'stop', message: { content: 'Segue o parecer:\n```json\n' + json + '\n```' } };
+    } else {
+      choice = { finish_reason: input.name === 'planner' ? 'length' : 'stop', message: { content: 'entrega de ' + input.name } };
+    }
+    response.end(JSON.stringify({ choices: [choice] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 32768 };
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'Teste.');
+    const output = join(dir, 'relatorio.json');
+    await assert.rejects(run(process.execPath, [script, brief, output, '1', '--config', config]), error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.status, 'aprovado pelos críticos com trechos truncados');
+    const [first] = report.rounds;
+    assert.deepEqual(first.pendentes, []);
+    assert.match(first.drafts.planner, /resposta cortada no limite/);
+    assert.ok(first.truncados.includes('planner:saida'));
+  } finally {
+    server.close();
+  }
+});
+
+test('NAO_SE_APLICA só vale com a concordância do crítico par; recusado, o executor entrega', async () => {
+  const offScope = ['a11y-architect', 'tdd-guide', 'planner'];
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    let content;
+    if (messages[0].content.includes('Validação de escopo')) {
+      content = JSON.stringify({ concorda: input.executor === 'a11y-architect', motivo: 'teste' });
+    } else if (response_format) {
+      content = JSON.stringify(Object.fromEntries(/exatamente estas chaves: ([^\n]+)\./.exec(messages[0].content)[1].split(', ')
+        .map(key => [key, { status: 'approve', criterio: 'geral', evidence: 'ok', suggestion: '' }])));
+    } else {
+      const canRefuse = messages[0].content.includes('NAO_SE_APLICA');
+      content = offScope.includes(input.name) && canRefuse ? 'NAO_SE_APLICA: o pedido é uma exportação 3D.' : 'entrega de ' + input.name;
+    }
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 32768 };
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'Exportar um cubo.');
+    const output = join(dir, 'relatorio.json');
+    await run(process.execPath, [script, brief, output, '2', '--config', config]);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.status, 'aprovado pelos críticos');
+    const [first] = report.rounds;
+    // Acessibilidade: crítico concordou, sai das revisões.
+    assert.deepEqual(Object.keys(report.nao_aplicaveis), ['a11y-architect']);
+    assert.ok(!('a11y-architect' in first.reviews['critico-acessibilidade']));
+    // TDD: crítico recusou, o executor entregou na mesma rodada.
+    assert.equal(first.drafts['tdd-guide'], 'entrega de tdd-guide');
+    assert.deepEqual(first.escopo.map(item => [item.agente, item.concorda]), [['a11y-architect', true], ['tdd-guide', false]]);
+    // planner é obrigatório: nem recebe a opção de recusar.
+    assert.equal(first.drafts.planner, 'entrega de planner');
+    assert.equal(first.pareceres, 12 * 11);
+  } finally {
+    server.close();
+  }
+});
+
+test('perfil verifica comandos e repete apenas o parecer invalido', async () => {
+  const reviews = [];
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    let content = 'Proposta de verificacao.';
+    if (response_format) {
+      const [name] = Object.keys(input.drafts);
+      reviews.push(name);
+      const invalid = name === 'implementador-3d' && reviews.filter(item => item === name).length <= 2;
+      content = invalid ? '{}' : JSON.stringify({
+        [name]: { status: 'approve', criterio: input.criterios[name][0].id, evidence: 'Comando registrado.', suggestion: '' },
+      });
+    }
+    response.setHeader('Content-Type', 'application/json');
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    const output = join(dir, 'relatorio.json');
+    const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 4096 };
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    await writeFile(brief, 'Verificar a exportacao e a medicao do cubo.');
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'exportacao', descricao: 'Exporta apenas o cubo', executor: 'implementador-3d',
+        critico: 'critico-implementacao-3d', comando: [process.execPath, '-e', 'console.log("objeto: Cubo")'] },
+      { id: 'escala', descricao: 'Mede 100 cm', executor: 'revisor-visual-3d',
+        critico: 'critico-visual-3d', comando: [process.execPath, '-e', 'console.error("90 cm"); process.exitCode = 1'] },
+    ] }));
+    await assert.rejects(run(process.execPath, [script, brief, output, '3', '--config', config, '--perfil', profile]),
+      error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.equipe.executores.length, 4);
+    assert.equal(report.equipe.criticos.length, 2);
+    assert.equal(report.rounds.length, 2);
+    assert.deepEqual(report.rounds.map(round => round.pareceres), [2, 2]);
+    assert.deepEqual(report.rounds.map(round => round.pareceres_novos), [2, 1]);
+    assert.equal(reviews.filter(name => name === 'revisor-visual-3d').length, 1);
+    assert.equal(reviews.filter(name => name === 'implementador-3d').length, 3);
+    assert.deepEqual(report.verificacoes.map(item => [item.criterio, item.estado, item.codigo]),
+      [['exportacao', 'verificado', 0], ['escala', 'falhou', 1]]);
+    assert.match(report.verificacoes[1].stderr, /90 cm/);
+    assert.equal(report.rounds[1].reviews['critico-visual-3d']['revisor-visual-3d'].motivo, 'verificacao_falhou');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('cadeia repassa a mesma versao e converte o critico anterior em operador', async () => {
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const input = JSON.parse(messages[1].content);
+    const revise = input.nivel === 2 && input.drafts.planner === 'proposta inicial';
+    const content = response_format ? JSON.stringify({
+      status: revise ? 'revise' : 'approve', criterio: 'simplicidade', evidence: 'Trecho revisado.',
+      suggestion: revise ? 'Remova a duplicacao.' : '', executor: 'planner',
+    }) : input.name === 'critico-planejamento' ? 'Remova o segundo bloco.'
+      : input.feedback.length ? 'proposta corrigida' : 'proposta inicial';
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    const output = join(dir, 'relatorio.json');
+    const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 8192 };
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    await writeFile(brief, 'Simplificar o projeto.');
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-planejamento' },
+    ] }));
+    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile]);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    const [first, returned, revised, next] = report.cadeia;
+    assert.equal(report.cadeia.length, 13);
+    assert.equal(first.recebido.versao, returned.recebido.versao);
+    assert.deepEqual(returned.operadores, ['critico-planejamento']);
+    assert.equal(returned.contribuicoes[0].operador, 'critico-planejamento');
+    assert.equal(revised.critico, returned.critico);
+    assert.notEqual(revised.recebido.versao, returned.recebido.versao);
+    assert.equal(revised.recebido.versao, next.recebido.versao);
+    assert.equal(report.cadeia.at(-1).critico, 'critico-entrega');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

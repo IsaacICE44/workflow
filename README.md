@@ -2,7 +2,7 @@
 
 Plugin independente de Isaac para planejar, executar e verificar entregas em português do Brasil. Serve para desenvolvimento de software, jogos e outros projetos técnicos. Inclui um [fluxo de trabalho](skills/workflow/SKILL.md), um [roteiro de jogos](skills/workflow/references/jogos.md) e um [agente de revisão](agents/delivery-reviewer.md) para o Claude Code.
 
-Abra uma conversa e descreva a tarefa normalmente. O fluxo começa decidindo o que fazer e como verificar o resultado. O pacote inclui skills do Superpowers e agentes do ECC. Alethe pode complementar a delegação quando estiver disponível.
+Abra uma conversa e descreva a tarefa normalmente. O fluxo começa decidindo o que fazer e como verificar o resultado. O pacote inclui 24 agentes próprios, skills do Superpowers e uma biblioteca de skills do ECC. Alethe pode complementar a delegação quando estiver disponível.
 
 ## Modo Foco
 
@@ -10,24 +10,57 @@ Diga `modo foco` para receber atualizações e respostas finais em até três li
 
 ## Revisão cruzada local
 
-O comando reúne 12 papéis executores e 12 críticos. Cada crítico avalia as 12 contribuições, incluindo a do seu par, com evidência e sugestão. Contribuições com pedidos de correção voltam para seus responsáveis. O relatório JSON registra as rodadas e indica aprovação pelos críticos, impasse ou interrupção.
+A equipe padrão tem 24 agentes definidos em [agents](agents): 12 executores e 12 críticos. O manifesto [config/equipe.json](config/equipe.json) define os pares, a especialidade de cada executor e a capacidade de modelo de cada agente (`raciocinio`, `codigo` ou `visao`). Cada crítico avalia todas as contribuições, com mais profundidade a do seu par, e o relatório registra executor, crítico, critério, evidência, sugestão e a versão das entregas em cada rodada. Contribuições com pedidos de correção voltam para seus responsáveis.
 
-Use Node.js 20+ e inicie três instâncias locais de `llama-server` com seus pesos GGUF. Os exemplos usam nomes de arquivo ilustrativos.
+Use Node.js 20+ e inicie as instâncias locais de `llama-server` com seus pesos GGUF. Os nomes de arquivo são ilustrativos.
 
 ```text
-llama-server -m planejamento.gguf --host 127.0.0.1 --port 8080 -c 16384
+llama-server -m raciocinio.gguf --host 127.0.0.1 --port 8080 -c 16384
 llama-server -m codigo.gguf --host 127.0.0.1 --port 8081 -c 16384
-llama-server -m critica.gguf --host 127.0.0.1 --port 8082 -c 16384
+llama-server -m visao.gguf --host 127.0.0.1 --port 8082 -c 16384
+node scripts/revisao-local.mjs --listar
 node scripts/revisao-local.mjs pedido.txt relatorio.json 3
 ```
 
-Use um caminho de relatório novo a cada execução. Inclua objetivo, critérios de aceitação e evidências de verificação no pedido. A inferência usa a máquina local. As três instâncias precisam caber juntas na memória disponível.
+Uma configuração local, passada com `--config local.json`, troca endpoints, reatribui modelos e acrescenta agentes extras sem editar o script. Os endpoints precisam apontar para este computador (`127.0.0.1`, `localhost` ou `::1`).
 
-O comando gera e revisa propostas em texto. Para validar scripts, importações ou renders, execute os checks no projeto e forneça os resultados como evidência. A revisão visual desta versão usa evidências textuais.
+```json
+{
+  "modelos": { "codigo": "http://127.0.0.1:8090" },
+  "atribuicoes": { "planner": "codigo" },
+  "extras": [
+    { "papel": "critico", "arquivo": "critico-seguranca.md", "especialidade": "segurança", "modelo": "codigo", "ferramentas": ["Read", "Grep"] },
+    { "nome": "documentador", "papel": "executor", "especialidade": "documentação", "modelo": "raciocinio", "instrucoes": "Documente a entrega." }
+  ]
+}
+```
+
+Com pouca memória de vídeo, deixe o Workflow carregar um modelo por vez. Informe `comando`, `arquivo` e `contexto` para cada modelo: o Workflow confere se o arquivo de pesos pode ser lido, inicia o `llama-server`, aguarda o `/health`, executa as chamadas daquele modelo e encerra o processo antes de carregar o próximo. Sem `comando`, o modelo aponta para um servidor que você já iniciou.
+
+```json
+{
+  "modelos": {
+    "raciocinio": { "url": "http://127.0.0.1:8080", "contexto": 4096, "arquivo": "D:/modelos/raciocinio.gguf",
+      "comando": ["llama-server", "-m", "{arquivo}", "--port", "{porta}", "-c", "{contexto}", "-ngl", "99"] },
+    "visao": { "url": "http://127.0.0.1:8082", "contexto": 4096, "imagens": true, "arquivo": "D:/modelos/visao.gguf",
+      "comando": ["llama-server", "-m", "{arquivo}", "--mmproj", "D:/modelos/visao-mmproj.gguf", "--port", "{porta}", "-c", "{contexto}"] }
+  }
+}
+```
+
+Modelos com modo de raciocínio, como Qwen3 e Qwen3.5, gastam o limite de saída pensando e devolvem respostas vazias. Por padrão, o Workflow pede `enable_thinking: false` ao modelo; use `"pensar": true` para manter o raciocínio. Os GGUF baixados pelo Ollama ficam em `models/blobs` e podem ser usados diretamente em `arquivo`; o modelo de visão precisa também do projetor (`--mmproj`).
+
+Os executores rodam em etapas que respeitam as dependências de `config/equipe.json`; dentro de cada etapa, as chamadas são agrupadas por modelo. Quando um executor é corrigido, os que dependem dele são reabertos. Cada crítico recebe as entregas em lotes que cabem no contexto do seu modelo. Instruções ou entregas que não cabem ficam registradas como pendências do orquestrador, e o relatório lista lotes, trechos truncados, itens resolvidos e itens abertos por rodada. `--imagem render.png` envia o render aos modelos marcados com `imagens`.
+
+Cada chamada tem duas tentativas. Um lote com JSON inválido é dividido ao meio; um parecer que continua inválido vira pendência, e a rodada segue. Aprovações feitas sobre um trecho truncado de entrega não contam como aprovação, e uma aprovação final com trechos truncados aparece como "aprovado pelos críticos com trechos truncados". Antes de iniciar um motor, o Workflow recusa uma porta já ocupada; ao encerrar, finaliza a árvore de processos e espera a porta ficar livre. Ctrl-C também encerra o motor carregado.
+
+Agentes de outros plugins instalados e ativos no Claude Code, como os do ECC, são lidos da própria instalação, sem cópia para o Workflow. `--instalados` lista os disponíveis, e `--incluir ecc:security-reviewer,ecc:go-reviewer` ou `--incluir "ecc:*"` os adiciona à equipe. Nomes com `reviewer`, `evaluator`, `analyzer`, `auditor` ou `sanitizer` entram como críticos e os demais como executores; `papeis` e `atribuicoes` na configuração ajustam papel e modelo.
+
+Use um caminho de relatório novo a cada execução. Inclua objetivo, critérios de aceitação e evidências de verificação no pedido. Nesta versão, as instâncias configuradas precisam estar carregadas ao mesmo tempo, as ferramentas declaradas ficam registradas no relatório sem execução pelos modelos locais e a revisão visual usa evidências textuais. Para validar scripts, importações ou renders, execute os checks no projeto e forneça os resultados como evidência. Rode `node --test scripts/` para conferir o catálogo e uma rodada simulada.
 
 ## Agentes incluídos
 
-No Claude Code, o pacote disponibiliza o agente próprio de revisão de entregas e [oito agentes do ECC 2.2.3](third-party/ecc/README.md). Eles são carregados diretamente pelo Workflow.
+No Claude Code, o pacote disponibiliza 24 agentes próprios do Workflow: doze executores (planejamento, arquitetura, exploração, revisão de código, build, TDD, desempenho, acessibilidade, entrega e os três papéis 3D) e doze críticos. As instruções são curtas para caber no contexto de modelos locais.
 
 ## Skills incluídas
 
@@ -36,6 +69,18 @@ O Workflow incorpora [12 skills do Superpowers 7.0.2](third-party/superpowers/RE
 ## Biblioteca sob demanda
 
 O [índice do ECC](library/ecc/CATALOG.md) referencia 314 skills incluídas na pasta library. Elas ficam disponíveis para leitura seletiva em clientes com acesso aos arquivos do plugin. O Workflow abre as instruções pertinentes à tarefa e delega quando a divisão de trabalho justificar o custo. Skills locais de outras origens e integrações podem ser usadas quando o cliente já as disponibiliza.
+
+## Skills GameDev
+
+O Workflow inclui o [catálogo GameDev](library/gamedev/README.md) com 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal. A skill principal consulta o Router para selecionar as instruções pertinentes à engine e à tarefa. A biblioteca preserva a [licença Apache 2.0](library/gamedev/LICENSE) e o [NOTICE](library/gamedev/NOTICE).
+
+Para expor Router e Unreal como plugins próprios no Claude Code, registre o marketplace da cópia local e instale os dois pacotes. Execute estes comandos a partir da raiz do Workflow.
+
+```powershell
+claude plugin marketplace add (Resolve-Path ./library/gamedev).Path
+claude plugin install router@awesome-gamedev-agent-skills
+claude plugin install unreal@awesome-gamedev-agent-skills
+```
 
 ## Ferramentas sob demanda
 
@@ -63,6 +108,51 @@ codex plugin add workflow@workflow
 ```
 
 Para instalar de um clone local, passe o caminho da pasta ao comando de adicionar marketplace.
+
+## Revisão por critérios e evidências
+
+O modo `--perfil` usa os critérios do projeto para selecionar executores e críticos. O Workflow inclui as dependências dos executores selecionados e mantém a revisão cruzada disponível no modo padrão.
+
+Salve um perfil de confiança com os critérios da tarefa. Por exemplo, para uma conferência de importação no Unreal:
+
+```json
+{
+  "pasta": ".",
+  "criterios": [
+    {
+      "id": "malha-unreal",
+      "descricao": "A malha mede 100 cm em cada eixo e tem um slot M_Cubo.",
+      "executor": "implementador-3d",
+      "critico": "critico-implementacao-3d",
+      "comando": ["python", "scripts/verificar_malha.py"]
+    },
+    {
+      "id": "render",
+      "descricao": "O render mostra o cubo centralizado com o material visível.",
+      "executor": "revisor-visual-3d",
+      "critico": "critico-visual-3d"
+    }
+  ]
+}
+```
+
+O script `verificar_malha.py` no exemplo pertence ao projeto. Ele deve ler as medições reais, imprimir a evidência e retornar código diferente de zero quando um critério falhar. `pasta` é relativa ao arquivo do perfil. Ao informar `--perfil`, você autoriza a execução dos comandos declarados nesse arquivo. Os comandos rodam antes da primeira rodada, sem shell, e o relatório registra saída, código e estado.
+
+```powershell
+node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --config local.json --perfil perfil.json --imagem render.png
+```
+
+O relatório lista os critérios, as verificações executadas e a revisão de cada par. Uma verificação que falha impede a aprovação. Nas rodadas seguintes, o Workflow reaproveita os pareceres de entregas idênticas e tenta novamente os pareceres inválidos. Os modelos locais devolvem propostas de alteração. Depois de aplicar uma proposta ao projeto, abra um novo relatório para executar os comandos sobre a versão atualizada.
+
+## Revisão em cadeia
+
+Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com o crítico de entrega por último. Cada nível revisa o pacote completo com rigor crescente, incluindo código excedente. Os críticos anteriores colaboram como operadores quando há correções. O relatório registra a versão recebida, o parecer e as propostas dos operadores.
+
+```powershell
+node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --cadeia --config local.json --perfil perfil.json
+```
+
+O número limita as tentativas em cada nível. O modo local trabalha com propostas de mudança e com as evidências coletadas no início da execução. Depois de aplicar alterações no projeto, execute as verificações sobre os arquivos alterados. Se o pacote inteiro exceder o contexto de um modelo, a CLI registra o impasse.
 
 ## Licença
 

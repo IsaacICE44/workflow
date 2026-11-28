@@ -14,5 +14,7 @@ Verifique quais recursos estão instalados, habilitados e autenticados no client
 | Serviços online e dados | backend-patterns, api-design, contract-first, postgres-patterns, redis-patterns, database-migrations, docker-patterns, security-review | GitHub, Codex Security para revisão defensiva e ferramentas locais de serviços e banco |
 | Entrega e divulgação | deployment-patterns, production-audit, delivery-gate, sites:sites, marketing-campaign, fal:marketing, seo | GitHub, Sites e Lovable para páginas e protótipos web |
 
+O [catálogo GameDev](../../../library/gamedev/README.md) inclui 79 skills para 12 engines, o [Router](../../../library/gamedev/router/SKILL.md) e a [coleção Unreal](../../../library/gamedev/skills/unreal). O Workflow consulta essa biblioteca sob demanda.
+
 No ambiente original, Superpowers 7.0.2 estava registrado no escopo de projeto do Claude Code. ECC, Figma, Claude Mem, Context Mode e Watch estavam habilitados na configuração de usuário. No Codex, Figma, fal, ARTEMIS, GitHub e outras integrações da tabela estavam expostos na sessão. O acesso a arquivos, contas e dispositivos depende da sessão.
 

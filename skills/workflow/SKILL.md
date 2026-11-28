@@ -19,6 +19,8 @@ Quando a pessoa pedir `detalhar`, expanda apenas a resposta solicitada e retome 
 
 Resolva tarefas diretas sem delegar. Para trabalho que pede uma prática especializada, identifique a etapa e a stack, pesquise por palavras-chave no [índice ECC](../../library/ecc/CATALOG.md) e abra primeiro o `SKILL.md` mais relevante. Busque pelo nome ou pela descrição com uma ferramenta de busca, limitando a saída aos candidatos pertinentes. Leia referências e scripts quando a etapa exigir. Use outras skills instaladas ou conectores do cliente conforme a necessidade e a disponibilidade.
 
+Para tarefas de jogos, use o [Router GameDev](../../library/gamedev/router/SKILL.md) para identificar a engine e selecionar as skills do catálogo incluído. Abra somente as skills pertinentes e siga as verificações do projeto. No Unreal, confira a versão do projeto e consulte o [roteiro de jogos](references/jogos.md).
+
 Ao delegar, envie somente objetivo, arquivos, restrições e verificação. Deixe a investigação ampla com um responsável e peça evidência curta. Em verificações, filtre saídas extensas para erros e resultados relevantes. Preserve o contexto necessário para testar com segurança.
 
 Para vídeos, carregue o Watch. Para saídas extensas, comece filtrando no comando e use RTK para comandos repetitivos. Use Context Mode para indexar e recuperar trechos ou Headroom MCP para comprimir uma saída ainda grande. Reuse a instalação ou o MCP já disponível antes de procurar as cópias em [ferramentas incluídas](../../library/tools/README.md). Use só a ferramenta que resolve o problema e preserve erros, limites da saída e evidências.
@@ -51,10 +53,16 @@ No Claude Code, escolha os agentes incorporados de acordo com o trabalho:
 - `workflow:performance-optimizer` e `workflow:a11y-architect` para desempenho e acessibilidade.
 - `workflow:delivery-reviewer` para revisar a entrega final ou mudanças de gameplay.
 
-Peça que o agente responda em português do Brasil e aplique os critérios do projeto. Use a [relação de agentes e créditos](../../third-party/ecc/README.md) para identificar os componentes do ECC incluídos.
+Peça que o agente responda em português do Brasil e aplique os critérios do projeto. Para Blender → Unreal, use `workflow:planejador-3d`, `workflow:implementador-3d` e `workflow:revisor-visual-3d`. Os críticos `workflow:critico-*` revisam a entrega do executor correspondente.
+
+## Revisão em cadeia
+
+Quando a tarefa pedir a cadeia de críticos, use os níveis na ordem da equipe, com o crítico de entrega por último. Apenas o nível ativo decide. Trate todo crítico como generalista e revise a versão inteira em cada nível, com rigor crescente. Examine comportamento, integração, testes, desempenho, acessibilidade, segurança defensiva, artefatos e documentação. Verifique também excesso de código, abstrações evitáveis e dependências sem uso.
+
+Cada aprovação identifica a versão entregue ao próximo nível. Após o repasse, o crítico passa a operador. Em caso de devolução, o crítico anterior coordena os demais operadores e executores. A correção volta ao mesmo nível, com os checks afetados executados novamente. Registre critério, evidência, correção solicitada e resultado dos checks. Encerre com impasse se o limite for atingido ou se faltar evidência indispensável.
 
 ## 4. Verifique a entrega
 
 Use `workflow:verification-before-completion`. Execute o fluxo real, confira estados afetados e reporte as evidências, verificações pendentes e o próximo passo concreto. Para jogos, siga o [roteiro de gameplay](references/jogos.md).
 
-As skills do Superpowers, os agentes selecionados do ECC e a biblioteca ECC sob demanda fazem parte deste pacote. Alethe pode complementar a coordenação quando já estiver disponível.
+As skills do Superpowers, os 24 agentes do Workflow e a biblioteca ECC sob demanda fazem parte deste pacote. Alethe pode complementar a coordenação quando já estiver disponível.

@@ -1,0 +1,29 @@
+{
+  "versao": 1,
+  "modelos": {
+    "raciocinio": { "url": "http://127.0.0.1:8080", "contexto": 2048, "descricao": "Planejamento, arquitetura, síntese de pareceres e investigação de divergências." },
+    "codigo": { "url": "http://127.0.0.1:8081", "contexto": 2048, "descricao": "Geração e revisão de scripts, diagnóstico e propostas de correção." },
+    "visao": { "url": "http://127.0.0.1:8082", "contexto": 2048, "imagens": true, "descricao": "Leitura do render real e comparação com o briefing." }
+  },
+  "pares": [
+    { "executor": "planner", "critico": "critico-planejamento", "especialidade": "plano e critérios de aceitação", "modelo": "raciocinio", "depende": [], "sempre": true },
+    { "executor": "architect", "critico": "critico-arquitetura", "especialidade": "arquitetura e integração", "modelo": "raciocinio", "depende": ["planner"] },
+    { "executor": "code-explorer", "critico": "critico-exploracao", "especialidade": "mapeamento dos pontos de entrada", "modelo": "raciocinio", "depende": [] },
+    { "executor": "code-reviewer", "critico": "critico-revisao-codigo", "especialidade": "revisão das alterações", "modelo": "codigo", "depende": ["code-explorer"] },
+    { "executor": "build-error-resolver", "critico": "critico-build", "especialidade": "diagnóstico de compilação", "modelo": "codigo", "depende": [] },
+    { "executor": "tdd-guide", "critico": "critico-testes", "especialidade": "estratégia de testes", "modelo": "codigo", "depende": ["planner"] },
+    { "executor": "performance-optimizer", "critico": "critico-desempenho", "especialidade": "desempenho e medição", "modelo": "raciocinio", "depende": [] },
+    { "executor": "a11y-architect", "critico": "critico-acessibilidade", "especialidade": "acessibilidade", "modelo": "raciocinio", "depende": [] },
+    { "executor": "planejador-3d", "critico": "critico-planejamento-3d", "especialidade": "plano Blender → Unreal", "modelo": "raciocinio", "depende": ["planner"] },
+    { "executor": "implementador-3d", "critico": "critico-implementacao-3d", "especialidade": "scripts Python para Blender e Unreal", "modelo": "codigo", "depende": ["planejador-3d"] },
+    { "executor": "revisor-visual-3d", "critico": "critico-visual-3d", "especialidade": "avaliação visual do render", "modelo": "visao", "depende": ["planejador-3d", "implementador-3d"] },
+    { "executor": "delivery-reviewer", "critico": "critico-entrega", "especialidade": "evidências de entrega", "modelo": "raciocinio", "depende": ["planner", "implementador-3d", "revisor-visual-3d"], "sempre": true }
+  ],
+  "modelo_dos_criticos": "raciocinio",
+  "modelo_por_critico": {
+    "critico-revisao-codigo": "codigo",
+    "critico-build": "codigo",
+    "critico-implementacao-3d": "codigo",
+    "critico-visual-3d": "visao"
+  }
+}

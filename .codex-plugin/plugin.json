@@ -1,6 +1,6 @@
 {
     "name":  "workflow",
-    "version":  "1.5.0",
+    "version":  "1.6.0-teste.1",
     "description":  "Fluxo independente para planejar, executar e verificar projetos técnicos e jogos.",
     "author":  {
                    "name":  "Isaac"

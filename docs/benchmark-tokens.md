@@ -21,6 +21,36 @@ O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes
 
 A configuração com referências sob demanda reduziu 54,9% e 48,2% em relação aos resultados publicados anteriormente. Os três fluxos mantêm 12 pareceres no primeiro cenário e 13 no segundo. O servidor simulado pede uma referência no segundo nível. As chamadas extras correspondem à consulta, que se repete após uma devolução nesse nível. Na linha de comando, separe os trechos em arquivos e passe cada um com `--referencia`.
 
+### Referências sob demanda para executores e críticos
+
+| Cenário | Manual | Cadeia com consulta sob demanda em todos os papéis |
+| --- | ---: | ---: |
+| Aprovação direta | 8.100 | 13.066 |
+| Uma correção | 14.306 | 17.239 |
+
+O cenário com correção caiu de 28.279 para 17.239 tokens estimados. A cadeia ainda usa 20,5% mais tokens que o fluxo manual nesse cenário e preserva os 12 níveis.
+
+### Detecção de falhas
+
+Com o mesmo modelo local, cache desativado e a mesma instrução de revisão para ambos, comparei uma chamada por caso. O fluxo manual recebeu os trechos de skills no pedido e a revisão compacta recebeu o índice das fontes. Nos quatro casos sintéticos, os dois prompts detectaram dimensões incorretas e material incorreto, aprovaram a entrega correta e deixaram passar uma câmera extra no FBX. O servidor contou 7.121 tokens no conjunto manual e 2.193 no compacto. Essa medição cobre apenas a chamada de revisão em cada caso.
+
+Adicionei verificação objetiva de evidência JSON para bloquear a discrepância independentemente do parecer. Os testes da CLI barraram as três falhas com zero chamadas ao modelo e comprovaram que uma evidência correta segue para a revisão. A confiabilidade depende da origem e da atualidade da medição fornecida pelo projeto.
+
+### Tentativa de execução com modelo real
+
+A comparação ponta a ponta usou o mesmo servidor local de inferência, o mesmo peso GGUF, contexto de 8.192 tokens e uma RTX 5060 Laptop. O pedido e os trechos de skills eram os mesmos. As duas estratégias trabalharam sobre propostas. O executável de linha de comando do Unreal estava presente, mas o Blender não foi localizado e o asset não foi exportado, importado ou renderizado.
+
+Na primeira tentativa, o fluxo manual consumiu 8.804 tokens em quatro chamadas e bloqueou por falta de evidências reais. A cadeia consumiu 6.515 tokens em três chamadas e parou antes do primeiro crítico por truncamento da entrega 3D. O orçamento máximo de saída dos executores da cadeia foi ampliado de 900 para 1.400 tokens, respeitando o tamanho do contexto, e a rodada foi repetida.
+
+Na repetição, os quatro executores completaram suas propostas e o primeiro crítico bloqueou a entrega.
+
+| Fluxo | Chamadas | Entrada | Saída | Tokens totais | Tempo | Pico de VRAM |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Manual | 4 | 7.667 | 1.137 | 8.804 | 21,34 s | 6.649 MiB |
+| Workflow | 5 | 8.528 | 2.726 | 11.254 | 45,93 s | 6.649 MiB |
+
+O fluxo manual identificou a falta de medição e render. O crítico do Workflow tratou 1 m e 100 cm como valores diferentes e afirmou que a exportação ocorreu sem que houvesse evidência dessa execução. O bloqueio impediu a aprovação, mas a justificativa estava errada. A rodada parou no primeiro crítico. Os números comparam o consumo até o bloqueio nos dois fluxos.
+
 ### Medida com modelo local
 
 Uma chamada do primeiro crítico foi repetida no mesmo modelo local, com contexto de 4.096 tokens e cache desativado. A GPU foi uma RTX 5060 Laptop.

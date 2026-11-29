@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
+import { isDeepStrictEqual } from 'node:util';
 import { dirname, resolve } from 'node:path';
 
 export async function loadProfile(path, catalog) {
@@ -14,7 +15,7 @@ export async function loadProfile(path, catalog) {
   const executors = new Map(catalog.executors.map(agent => [agent.name, agent]));
   const critics = new Set(catalog.critics.map(agent => agent.name));
   for (const criterion of profile.criterios) {
-    const { id, descricao, executor, critico, comando } = criterion ?? {};
+    const { id, descricao, executor, critico, comando, evidencia } = criterion ?? {};
     if (typeof id !== 'string' || !id.trim() || ids.has(id) ||
         typeof descricao !== 'string' || !descricao.trim() || !executors.has(executor) || !critics.has(critico)) {
       throw new Error('Critério inválido ou repetido: ' + id);
@@ -23,6 +24,13 @@ export async function loadProfile(path, catalog) {
     if (comando !== undefined && (!Array.isArray(comando) || !comando.length ||
         comando.some(part => typeof part !== 'string' || !part.trim()))) {
       throw new Error('Comando inválido no critério ' + id);
+    }
+    if (evidencia !== undefined && (comando !== undefined || !evidencia ||
+        typeof evidencia.arquivo !== 'string' || !evidencia.arquivo.trim() ||
+        !Array.isArray(evidencia.campo) || !evidencia.campo.length ||
+        evidencia.campo.some(key => typeof key !== 'string' || !key) ||
+        !Object.hasOwn(evidencia, 'igual'))) {
+      throw new Error('Evidencia JSON invalida no criterio ' + id);
     }
   }
 
@@ -47,7 +55,26 @@ export async function loadProfile(path, catalog) {
 
 export async function collectEvidence({ criteria, cwd }) {
   const results = [];
-  for (const { id, comando } of criteria) {
+  const documents = new Map();
+  for (const { id, comando, evidencia } of criteria) {
+    if (evidencia) {
+      const path = resolve(cwd, evidencia.arquivo);
+      if (!documents.has(path)) documents.set(path, readFile(path, 'utf8').then(JSON.parse));
+      try {
+        let value = await documents.get(path);
+        for (const key of evidencia.campo) {
+          value = value !== null && typeof value === 'object' && Object.hasOwn(value, key)
+            ? value[key] : undefined;
+        }
+        const matches = isDeepStrictEqual(value, evidencia.igual);
+        results.push({ criterio: id, estado: matches ? 'verificado' : 'falhou', codigo: matches ? 0 : 1,
+          stdout: JSON.stringify({ arquivo: evidencia.arquivo, campo: evidencia.campo,
+            esperado: evidencia.igual, observado: value, campo_ausente: value === undefined }), stderr: '' });
+      } catch (error) {
+        results.push({ criterio: id, estado: 'falhou', codigo: 1, stdout: '', stderr: error.message });
+      }
+      continue;
+    }
     if (!comando) continue;
     const [file, ...args] = comando;
     const result = await new Promise(resolveResult => {

@@ -465,6 +465,7 @@ test('perfil verifica comandos e repete apenas o parecer invalido', async () => 
 });
 
 test('cadeia repassa a mesma versao e converte o critico anterior em operador', async () => {
+  let executorReadSource = false;
   const server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
@@ -472,7 +473,9 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     const input = JSON.parse(messages[1].content);
     const revise = input.nivel === 2 && input.drafts.planner === 'proposta inicial';
     const wantsReference = input.nivel === 2 && !input.fontes_consultadas;
-    const content = wantsReference ? JSON.stringify({ consultar: 'ref-1' }) : response_format ? JSON.stringify({
+    const requestsSource = input.name === 'planner' && !input.feedback.length && !input.fontes_consultadas;
+    if (input.name === 'planner' && input.fontes_consultadas?.['ref-1']?.includes('duplicacao')) executorReadSource = true;
+    const content = requestsSource ? 'CONSULTAR ref-1' : wantsReference ? JSON.stringify({ consultar: 'ref-1' }) : response_format ? JSON.stringify({
       status: revise ? 'revise' : 'approve', criterio: 'simplicidade', evidence: 'Trecho revisado.',
       suggestion: revise ? 'Remova a duplicacao.' : '', executor: 'planner',
     }) : input.name === 'critico-planejamento' ? 'Remova o segundo bloco.'
@@ -489,8 +492,10 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 8192 };
     await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
     await writeFile(brief, 'Simplificar o projeto.');
+    await writeFile(join(dir, 'check.json'), JSON.stringify({ compilou: true }));
     await writeFile(profile, JSON.stringify({ criterios: [
-      { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-planejamento' },
+      { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-planejamento',
+        evidencia: { arquivo: 'check.json', campo: ['compilou'], igual: true } },
     ] }));
     const reference = join(dir, 'estilo.md');
     await writeFile(reference, 'Criterio adicional para verificar duplicacao.');
@@ -501,8 +506,10 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     const report = JSON.parse(await readFile(output, 'utf8'));
     const [first, returned, revised, next] = report.cadeia;
     assert.equal(report.cadeia.length, 13);
+    assert.equal(report.verificacoes[0].estado, 'verificado');
     assert.deepEqual(returned.consultas, ['ref-1']);
-    assert.equal(report.consumo.length, 18);
+    assert.equal(report.consumo.length, 19);
+    assert.ok(executorReadSource);
     assert.ok(report.consumo.every(call => call.entrada_bytes > 0 && call.saida_bytes > 0));
     assert.match(report.memoria.contexto, /Preserve o contrato publico/);
     const recorded = JSON.parse(await readFile(join(memory, report.memoria.registro), 'utf8'));
@@ -516,5 +523,29 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     assert.equal(report.cadeia.at(-1).critico, 'critico-entrega');
   } finally {
     await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('cadeia barra tres defeitos medidos sem gastar tokens de modelo', async () => {
+  const dir = await tempDir();
+  const brief = join(dir, 'pedido.txt');
+  const profile = join(dir, 'perfil.json');
+  const evidence = join(dir, 'asset.json');
+  const expected = { objetos: ['Cubo'], dimensoes: [100, 100, 100], material: 'M_Cubo' };
+  await writeFile(brief, 'Verificar a importacao do cubo.');
+  await writeFile(profile, JSON.stringify({ criterios: Object.entries(expected).map(([id, igual]) => ({
+    id, descricao: id, executor: 'implementador-3d', critico: 'critico-implementacao-3d',
+    evidencia: { arquivo: 'asset.json', campo: [id], igual },
+  })) }));
+  const failures = { objetos: ['Cubo', 'Camera'], dimensoes: [90, 100, 100], material: 'M_Errado' };
+  for (const [id, bad] of Object.entries(failures)) {
+    const output = join(dir, id + '.json');
+    await writeFile(evidence, JSON.stringify({ ...expected, [id]: bad }));
+    await assert.rejects(run(process.execPath, [script, brief, output, '--cadeia', '--perfil', profile]),
+      error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.match(report.status, new RegExp(id + '$'));
+    assert.deepEqual(report.consumo, []);
+    assert.deepEqual(report.verificacoes.filter(item => item.estado === 'falhou').map(item => item.criterio), [id]);
   }
 });

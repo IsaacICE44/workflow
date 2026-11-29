@@ -1,6 +1,6 @@
 # Workflow
 
-Plugin para Claude Code e Codex que organiza tarefas de software e jogos em entregas revisáveis, com evidências de verificação e histórico por projeto.
+Workflow coordena execução e revisão de entregas de software e jogos no Claude Code e no Codex. Cada parecer aponta para a versão revisada, e o relatório reúne verificações, evidências e correções.
 
 ## Como funciona
 
@@ -22,10 +22,10 @@ flowchart LR
 
 ## Instalação
 
-A versão em desenvolvimento está na branch `revisao-local`. Clone a branch e abra o terminal na pasta do repositório.
+A versão atual é a **1.7.0**. Clone o repositório e abra o terminal na pasta do projeto.
 
 ```sh
-git clone --branch revisao-local https://github.com/IsaacICE44/workflow.git
+git clone https://github.com/IsaacICE44/workflow.git
 cd workflow
 ```
 
@@ -172,6 +172,22 @@ node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --config local.json -
 
 O relatório lista os critérios, as verificações executadas e a revisão de cada par. Uma verificação que falha impede a aprovação. Nas rodadas seguintes, o Workflow reaproveita os pareceres de entregas idênticas e tenta novamente os pareceres inválidos. Os modelos locais devolvem propostas de alteração. Depois de aplicar uma proposta ao projeto, abra um novo relatório para executar os comandos sobre a versão atualizada.
 
+Para validar uma medição já gravada, declare `evidencia` no critério, com arquivo JSON, caminho do campo e valor esperado. A cadeia bloqueia uma divergência antes de chamar modelos. O arquivo deve vir da verificação da versão em avaliação.
+
+```json
+{
+  "id": "dimensoes",
+  "descricao": "A malha importada mede 100 cm em cada eixo.",
+  "executor": "implementador-3d",
+  "critico": "critico-implementacao-3d",
+  "evidencia": {
+    "arquivo": "medicao-unreal.json",
+    "campo": ["malha", "dimensoesCm"],
+    "igual": [100, 100, 100]
+  }
+}
+```
+
 ## Revisão em cadeia
 
 Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com o crítico de entrega por último. Cada nível revisa o pacote completo com rigor crescente, incluindo código excedente. Os críticos anteriores colaboram como operadores quando há correções. O relatório registra a versão recebida, o parecer e as propostas dos operadores.
@@ -180,7 +196,7 @@ Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com 
 node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --cadeia --config local.json --perfil perfil.json
 ```
 
-Use `--referencia arquivo.md` para separar material de consulta do pedido principal. Repita a opção para cada referência. Os críticos recebem o pedido, a entrega completa e um índice das fontes. Eles podem abrir as referências e o histórico integral durante a revisão. A devolução mais recente do mesmo crítico acompanha a nova tentativa. O campo `consumo` do relatório registra bytes por chamada e os contadores de tokens quando o servidor fornece `usage`.
+Use `--referencia arquivo.md` para separar material de consulta do pedido principal. Repita a opção para cada referência. Os críticos recebem o pedido, a entrega completa e um índice das fontes. Executores e críticos podem abrir as referências durante seu trabalho. Críticos também podem consultar o histórico integral. A devolução mais recente do mesmo crítico acompanha a nova tentativa. O campo `consumo` do relatório registra bytes por chamada e os contadores de tokens quando o servidor fornece `usage`.
 
 O número limita as tentativas em cada nível. O modo local trabalha com propostas de mudança e com as evidências coletadas no início da execução. Depois de aplicar alterações no projeto, execute as verificações sobre os arquivos alterados. Se o pacote inteiro exceder o contexto de um modelo, a CLI registra o impasse.
 

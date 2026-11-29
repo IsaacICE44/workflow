@@ -491,10 +491,16 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     await writeFile(profile, JSON.stringify({ criterios: [
       { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-planejamento' },
     ] }));
-    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile]);
+    const memory = join(dir, 'memoria');
+    await mkdir(join(memory, 'decisoes'), { recursive: true });
+    await writeFile(join(memory, 'decisoes', 'projeto.md'), '# Projeto\n\nPreserve o contrato publico.\n');
+    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile, '--memoria', memory]);
     const report = JSON.parse(await readFile(output, 'utf8'));
     const [first, returned, revised, next] = report.cadeia;
     assert.equal(report.cadeia.length, 13);
+    assert.match(report.memoria.contexto, /Preserve o contrato publico/);
+    const recorded = JSON.parse(await readFile(join(memory, report.memoria.registro), 'utf8'));
+    assert.equal(recorded.relatorio, output);
     assert.equal(first.recebido.versao, returned.recebido.versao);
     assert.deepEqual(returned.operadores, ['critico-planejamento']);
     assert.equal(returned.contribuicoes[0].operador, 'critico-planejamento');

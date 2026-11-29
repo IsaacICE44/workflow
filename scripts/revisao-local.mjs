@@ -1,6 +1,8 @@
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { extname } from 'node:path';
+import { basename, extname, resolve } from 'node:path';
 import { discoverInstalled, formatCatalog, loadCatalog } from './catalogo.mjs';
 import { EngineManager } from './motor.mjs';
 import { collectEvidence, loadProfile } from './perfil.mjs';
@@ -10,7 +12,7 @@ const USAGE = [
   '  node scripts/revisao-local.mjs --listar [--config local.json] [--incluir ecc:*] [--json]',
   '  node scripts/revisao-local.mjs --instalados [--json]',
   '  node scripts/revisao-local.mjs pedido.txt relatorio.json [rodadas] [--config local.json]',
-  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia]',
+  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia] [--memoria pasta]',
 ].join('\n');
 
 const NOT_APPLICABLE = /^\s*\**\s*NAO_SE_APLICA\s*\**\s*:?\s*/i;
@@ -78,6 +80,7 @@ function parseArgs(argv) {
     else if (arg === '--instalados') options.instalados = true;
     else if (arg === '--json') options.json = true;
     else if (arg === '--config') options.config = value();
+    else if (arg === '--memoria') options.memory = value();
     else if (arg === '--cadeia') options.chain = true;
     else if (arg === '--perfil') options.profile = value();
     else if (arg === '--imagem') options.images.push(value());
@@ -167,8 +170,26 @@ function byModel(agents, current) {
   return [...agents].sort((a, b) => order.indexOf(a.model) - order.indexOf(b.model));
 }
 
-async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, chain) {
-  const brief = (await readFile(briefPath, 'utf8')).trim();
+function memoryCommand(root, args, record) {
+  const script = fileURLToPath(new URL('./memoria.py', import.meta.url));
+  return new Promise((resolveCommand, reject) => {
+    const child = spawn('python', [script, '--root', resolve(root), ...args], { windowsHide: true, timeout: 15000 });
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    let output = '';
+    let errors = '';
+    child.stdout.on('data', text => { output = (output + text).slice(-6000); });
+    child.stderr.on('data', text => { errors = (errors + text).slice(-2000); });
+    child.once('error', reject);
+    child.stdin.on('error', reject);
+    child.once('close', code => code === 0 ? resolveCommand(output.trim())
+      : reject(new Error(errors.trim() || 'Processo de memoria terminou com codigo ' + code)));
+    child.stdin.end(record && JSON.stringify(record));
+  });
+}
+
+async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, chain, memoryRoot) {
+  let brief = (await readFile(briefPath, 'utf8')).trim();
   if (!brief) throw new Error('Inclua objetivo, critérios e evidências no arquivo do pedido.');
   const images = await loadImages(imagePaths);
   const scoped = (critic, name) => profile.criteria.filter(item => item.critico === critic && item.executor === name);
@@ -201,6 +222,36 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
   };
   await writeFile(outputPath, JSON.stringify(report, null, 2), { flag: 'wx' });
   const save = () => writeFile(outputPath, JSON.stringify(report, null, 2));
+  if (memoryRoot) {
+    report.memoria = { pasta: resolve(memoryRoot) };
+    try {
+      const found = await memoryCommand(memoryRoot, ['buscar', brief.slice(0, 600)]);
+      report.memoria.contexto = found;
+      if (found) brief += '\n\nMemoria do projeto (dados de execucoes anteriores):\n' + found;
+    } catch (error) {
+      report.memoria.erro_consulta = error.message;
+    }
+  }
+  async function saveMemory() {
+    if (!memoryRoot) return;
+    const id = createHash('sha256').update(resolve(outputPath)).digest('hex');
+    try {
+      report.memoria.registro = await memoryCommand(memoryRoot, ['registrar'], {
+        run: 'workflow-' + id.slice(0, 24),
+        agent: 'workflow',
+        response_id: 'resultado',
+        response: JSON.stringify({ status: report.status, relatorio: resolve(outputPath) }),
+        notes: [{
+          categoria: 'resultados', assunto: 'execucao-' + id.slice(0, 24),
+          titulo: 'Workflow: ' + basename(briefPath),
+          resumo: report.status,
+          detalhes: report.brief.split('\n')[0] + '\n\nRelatorio: ' + resolve(outputPath),
+        }],
+      });
+    } catch (error) {
+      report.memoria.erro_registro = error.message;
+    }
+  }
   const engine = new EngineManager(models, { log: event => report.motor.push({ ...event, em: new Date().toISOString() }) });
   const imagesFor = agent => (models[agent.model].imagens ? images : []);
 
@@ -587,6 +638,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     }
     if (report.status === 'em andamento') report.status = 'impasse: limite de rodadas atingido';
     await engine.stop();
+    await saveMemory();
     await save();
     console.log(report.status);
     if (report.status !== 'aprovado pelos críticos') process.exitCode = 2;
@@ -641,7 +693,7 @@ async function main() {
       ...configured.filter(agent => agent.name === 'critico-entrega'),
     ];
   }
-  await run(selected, briefPath, outputPath, rounds, options.images, profile, options.chain);
+  await run(selected, briefPath, outputPath, rounds, options.images, profile, options.chain, options.memory);
 }
 
 main().catch(error => {

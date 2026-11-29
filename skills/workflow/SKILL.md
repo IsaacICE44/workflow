@@ -17,9 +17,11 @@ Quando a pessoa pedir `detalhar`, expanda apenas a resposta solicitada e retome 
 
 ## Selecione contexto sob demanda
 
-Resolva tarefas diretas sem delegar. Para trabalho que pede uma prática especializada, identifique a etapa e a stack, pesquise por palavras-chave no [índice ECC](../../library/ecc/CATALOG.md) e abra primeiro o `SKILL.md` mais relevante. Busque pelo nome ou pela descrição com uma ferramenta de busca, limitando a saída aos candidatos pertinentes. Leia referências e scripts quando a etapa exigir. Use outras skills instaladas ou conectores do cliente conforme a necessidade e a disponibilidade.
+Resolva tarefas diretas sem delegar. Para trabalho que pede uma prática especializada, identifique a etapa e a stack, pesquise por palavras-chave no [índice da biblioteca](../../library/ecc/CATALOG.md) e abra primeiro o `SKILL.md` mais relevante. Busque pelo nome ou pela descrição com uma ferramenta de busca, limitando a saída aos candidatos pertinentes. Leia referências e scripts quando a etapa exigir. Use outras skills instaladas ou conectores do cliente conforme a necessidade e a disponibilidade.
 
-Para tarefas de jogos, use o [Router GameDev](../../library/gamedev/router/SKILL.md) para identificar a engine e selecionar as skills do catálogo incluído. Abra somente as skills pertinentes e siga as verificações do projeto. No Unreal, confira a versão do projeto e consulte o [roteiro de jogos](references/jogos.md).
+Para tarefas de jogos, use o [roteador de jogos](../../library/gamedev/router/SKILL.md) para identificar a engine e selecionar as skills do catálogo incluído. Abra somente as skills pertinentes e siga as verificações do projeto. No Unreal, confira a versão do projeto e consulte o [roteiro de jogos](references/jogos.md).
+
+Quando houver memória ou índice no projeto, siga o [roteiro de memória e mapeamento](references/memoria-e-mapeamento.md). Consulte decisões anteriores antes de alterar uma regra. Para mudar um símbolo compartilhado, confira chamadas e testes afetados.
 
 Ao delegar, envie somente objetivo, arquivos, restrições e verificação. Deixe a investigação ampla com um responsável e peça evidência curta. Em verificações, filtre saídas extensas para erros e resultados relevantes. Preserve o contexto necessário para testar com segurança.
 
@@ -65,4 +67,4 @@ Cada aprovação identifica a versão entregue ao próximo nível. Após o repas
 
 Use `workflow:verification-before-completion`. Execute o fluxo real, confira estados afetados e reporte as evidências, verificações pendentes e o próximo passo concreto. Para jogos, siga o [roteiro de gameplay](references/jogos.md).
 
-As skills do Superpowers, os 24 agentes do Workflow e a biblioteca ECC sob demanda fazem parte deste pacote. Alethe pode complementar a coordenação quando já estiver disponível.
+Use os agentes e as skills disponíveis conforme o escopo da tarefa.

@@ -1,14 +1,61 @@
 # Workflow
 
-Plugin independente de Isaac para planejar, executar e verificar entregas em português do Brasil. Serve para desenvolvimento de software, jogos e outros projetos técnicos. Inclui um [fluxo de trabalho](skills/workflow/SKILL.md), um [roteiro de jogos](skills/workflow/references/jogos.md) e um [agente de revisão](agents/delivery-reviewer.md) para o Claude Code.
+Plugin para Claude Code e Codex que organiza tarefas de software e jogos em entregas revisáveis, com evidências de verificação e histórico por projeto.
 
-Abra uma conversa e descreva a tarefa normalmente. O fluxo começa decidindo o que fazer e como verificar o resultado. O pacote inclui 24 agentes próprios, skills do Superpowers e uma biblioteca de skills do ECC. Alethe pode complementar a delegação quando estiver disponível.
+## Como funciona
 
-## Modo Foco
+| Recurso | O que o Workflow entrega |
+| --- | --- |
+| Cadeia de críticos | Cada nível revisa a versão completa. Depois de aprovar, o crítico passa a colaborar nas correções solicitadas pelo nível seguinte. |
+| Revisão por critérios | O perfil seleciona os agentes e os checks da tarefa. O relatório registra saídas, falhas e pareceres. |
+| Memória por projeto | O motor recupera notas Markdown relevantes e registra o resultado da execução. |
+| Skills para jogos | O roteador seleciona instruções pela engine e pela tarefa, incluindo Unreal. |
 
-Diga `modo foco` para receber atualizações e respostas finais em até três linhas na conversa. Diga `detalhar` para expandir uma resposta ou `sair do modo foco` para voltar ao formato padrão.
+```mermaid
+flowchart LR
+    A[Pedido e critérios] --> B[Executores e verificações]
+    B --> C[Crítico ativo]
+    C -->|Devolve com evidência| B
+    C -->|Aprova a versão| D[Próximo crítico]
+    D --> E[Relatório da entrega]
+```
 
-## Revisão cruzada local
+## Instalação
+
+A versão em desenvolvimento está na branch `revisao-local`. Clone a branch e abra o terminal na pasta do repositório.
+
+```sh
+git clone --branch revisao-local https://github.com/IsaacICE44/workflow.git
+cd workflow
+```
+
+**Claude Code**
+
+```sh
+claude plugin marketplace add .
+claude plugin install workflow@workflow --scope user
+```
+
+Depois de instalar, abra uma nova sessão ou execute `/reload-plugins`. Para invocação manual, use `/workflow:workflow`.
+
+**Codex**
+
+```sh
+codex plugin marketplace add .
+codex plugin add workflow@workflow
+```
+
+## Primeiro uso
+
+Descreva o resultado esperado e como verificá-lo. Por exemplo, para um asset do Unreal, indique o nome da malha, as dimensões que ela deve ter depois da importação e as evidências esperadas. Use `modo foco` para receber atualizações de até três linhas e `sair do modo foco` para voltar ao formato padrão.
+
+O comando abaixo lista os 24 agentes sem iniciar modelos. A execução local requer Node.js 20+ e [endpoints configurados](#configuração-dos-modelos-locais). Para usar a memória, instale também Python 3.10+ com SQLite FTS5.
+
+```sh
+node scripts/revisao-local.mjs --listar
+```
+
+## Configuração dos modelos locais
 
 A equipe padrão tem 24 agentes definidos em [agents](agents): 12 executores e 12 críticos. O manifesto [config/equipe.json](config/equipe.json) define os pares, a especialidade de cada executor e a capacidade de modelo de cada agente (`raciocinio`, `codigo` ou `visao`). Cada crítico avalia todas as contribuições, com mais profundidade a do seu par, e o relatório registra executor, crítico, critério, evidência, sugestão e a versão das entregas em cada rodada. Contribuições com pedidos de correção voltam para seus responsáveis.
 
@@ -54,9 +101,9 @@ Os executores rodam em etapas que respeitam as dependências de `config/equipe.j
 
 Cada chamada tem duas tentativas. Um lote com JSON inválido é dividido ao meio; um parecer que continua inválido vira pendência, e a rodada segue. Aprovações feitas sobre um trecho truncado de entrega não contam como aprovação, e uma aprovação final com trechos truncados aparece como "aprovado pelos críticos com trechos truncados". Antes de iniciar um motor, o Workflow recusa uma porta já ocupada; ao encerrar, finaliza a árvore de processos e espera a porta ficar livre. Ctrl-C também encerra o motor carregado.
 
-Agentes de outros plugins instalados e ativos no Claude Code, como os do ECC, são lidos da própria instalação, sem cópia para o Workflow. `--instalados` lista os disponíveis, e `--incluir ecc:security-reviewer,ecc:go-reviewer` ou `--incluir "ecc:*"` os adiciona à equipe. Nomes com `reviewer`, `evaluator`, `analyzer`, `auditor` ou `sanitizer` entram como críticos e os demais como executores; `papeis` e `atribuicoes` na configuração ajustam papel e modelo.
+Agentes de outros plugins instalados e ativos no Claude Code são lidos da própria instalação, sem cópia para o Workflow. `--instalados` lista os disponíveis, e `--incluir plugin:revisor` ou `--incluir "plugin:*"` os adiciona à equipe. Nomes com `reviewer`, `evaluator`, `analyzer`, `auditor` ou `sanitizer` entram como críticos e os demais como executores; `papeis` e `atribuicoes` na configuração ajustam papel e modelo.
 
-Use um caminho de relatório novo a cada execução. Inclua objetivo, critérios de aceitação e evidências de verificação no pedido. Nesta versão, as instâncias configuradas precisam estar carregadas ao mesmo tempo, as ferramentas declaradas ficam registradas no relatório sem execução pelos modelos locais e a revisão visual usa evidências textuais. Para validar scripts, importações ou renders, execute os checks no projeto e forneça os resultados como evidência. Rode `node --test scripts/` para conferir o catálogo e uma rodada simulada.
+Use um caminho de relatório novo a cada execução. Inclua objetivo, critérios de aceitação e evidências no pedido. A revisão local produz propostas. Os checks do perfil executam comandos configurados pelo projeto e registram os resultados. Para revisão visual, use `--imagem` com um modelo configurado para visão.
 
 ## Agentes incluídos
 
@@ -64,15 +111,19 @@ No Claude Code, o pacote disponibiliza 24 agentes próprios do Workflow: doze ex
 
 ## Skills incluídas
 
-O Workflow incorpora [12 skills do Superpowers 7.0.2](third-party/superpowers/README.md), incluindo brainstorming, planejamento, depuração e verificação. As referências internas usam o namespace do Workflow.
+O Workflow incorpora [12 skills de desenvolvimento](third-party/superpowers/README.md), incluindo brainstorming, planejamento, depuração e verificação. As referências internas usam o namespace do Workflow.
 
 ## Biblioteca sob demanda
 
-O [índice do ECC](library/ecc/CATALOG.md) referencia 314 skills incluídas na pasta library. Elas ficam disponíveis para leitura seletiva em clientes com acesso aos arquivos do plugin. O Workflow abre as instruções pertinentes à tarefa e delega quando a divisão de trabalho justificar o custo. Skills locais de outras origens e integrações podem ser usadas quando o cliente já as disponibiliza.
+O [índice da biblioteca](library/ecc/CATALOG.md) referencia 314 skills incluídas na pasta library. Elas ficam disponíveis para leitura seletiva em clientes com acesso aos arquivos do plugin. O Workflow abre as instruções pertinentes à tarefa e delega quando a divisão de trabalho justificar o custo. Skills locais de outras origens e integrações podem ser usadas quando o cliente já as disponibiliza.
 
-## Skills GameDev
+## Memória e mapeamento
 
-O Workflow inclui o [catálogo GameDev](library/gamedev/README.md) com 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal. A skill principal consulta o Router para selecionar as instruções pertinentes à engine e à tarefa. A biblioteca preserva a [licença Apache 2.0](library/gamedev/LICENSE) e o [NOTICE](library/gamedev/NOTICE).
+Use `--memoria .workflow-memoria` na revisão local para consultar notas existentes e registrar o resultado da execução. O [roteiro de integração](skills/workflow/references/memoria-e-mapeamento.md) descreve as notas Markdown, a busca local e o mapeamento planejado de requisitos e código.
+
+## Skills para jogos
+
+O Workflow inclui o [catálogo de jogos](library/gamedev/README.md) com 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal. A skill principal consulta o Router para selecionar as instruções pertinentes à engine e à tarefa. A biblioteca preserva a [licença Apache 2.0](library/gamedev/LICENSE) e o [NOTICE](library/gamedev/NOTICE).
 
 Para expor Router e Unreal como plugins próprios no Claude Code, registre o marketplace da cópia local e instale os dois pacotes. Execute estes comandos a partir da raiz do Workflow.
 
@@ -85,29 +136,6 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 ## Ferramentas sob demanda
 
 O pacote inclui [Watch, Context Mode, RTK e Headroom](library/tools/README.md). Os executáveis distribuídos de RTK e Headroom têm alvo Windows x64. A integração reaproveita os servidores já configurados no cliente ou permite apontar para os componentes incluídos. Os servidores MCP são iniciados quando configurados pelo usuário.
-
-## Instalação pelo GitHub
-
-Depois de publicar o repositório, substitua `SEU_USUARIO` pelo seu usuário.
-
-### Claude Code
-
-```text
-/plugin marketplace add SEU_USUARIO/workflow
-/plugin install workflow@workflow --scope user
-/reload-plugins
-```
-
-Ao abrir, retomar ou limpar uma sessão, o hook de inicialização exibe **Workflow 1.5.0 ativo. Ainda está em desenvolvimento, então podem ocorrer falhas. Vamos corrigi-las ao longo do desenvolvimento.** quando o Claude Code executa o evento. O aviso usa Node.js e independe de enviar uma tarefa. Para invocação manual, use `/workflow:workflow`.
-
-### Codex
-
-```sh
-codex plugin marketplace add SEU_USUARIO/workflow
-codex plugin add workflow@workflow
-```
-
-Para instalar de um clone local, passe o caminho da pasta ao comando de adicionar marketplace.
 
 ## Revisão por critérios e evidências
 
@@ -153,6 +181,23 @@ node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --cadeia --config loc
 ```
 
 O número limita as tentativas em cada nível. O modo local trabalha com propostas de mudança e com as evidências coletadas no início da execução. Depois de aplicar alterações no projeto, execute as verificações sobre os arquivos alterados. Se o pacote inteiro exceder o contexto de um modelo, a CLI registra o impasse.
+
+## Benchmark de tokens
+
+Veja a [comparação reproduzível](docs/benchmark-tokens.md) entre o fluxo manual com skills separadas e os modos seletivo, em cadeia e cruzado do Workflow.
+
+## Desenvolvimento
+
+- `agents/` e `config/equipe.json` definem os agentes e a equipe de revisão local.
+- `scripts/` contém a CLI, o gerenciamento dos modelos e a memória por projeto.
+- `skills/workflow/` contém as instruções usadas pelos agentes.
+- `library/` contém o material consultado sob demanda.
+
+A suíte usa servidores simulados para testar revisão, perfis, memória e troca de modelos.
+
+```sh
+node --test scripts/revisao-local.test.mjs
+```
 
 ## Licença
 

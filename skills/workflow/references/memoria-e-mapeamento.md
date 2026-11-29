@@ -1,0 +1,24 @@
+# Memória e mapeamento do projeto
+
+## Memória do Workflow
+
+Use uma pasta de memória por projeto. As notas Markdown podem ser abertas e editadas num editor de texto. O SQLite serve de índice de busca reconstruível. Os registros de execução incluem links para as notas relacionadas.
+
+```powershell
+node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --memoria .workflow-memoria
+python scripts/memoria.py --root .workflow-memoria buscar "stamina esquiva"
+```
+
+Antes de trabalhar, pesquise decisões relacionadas à tarefa. Abra as notas relevantes com `ler`. A CLI de revisão anexa os resumos encontrados e, ao concluir, registra o estado e o caminho do relatório. Use `registrar` para gravar decisões explícitas, descobertas e pendências com uma referência à evidência. Guarde o vault no projeto ou em um diretório de trabalho escolhido pelo usuário.
+
+## Mapeamento entre documentos e código
+
+O mapa próprio do Workflow ainda está pendente. Sua função será ligar requisitos do GDD, notas, arquivos e símbolos, com a fonte de cada relação. Identifique quais relações foram extraídas das fontes e quais foram inferidas. Consulte um grafo externo quando o projeto já o disponibilizar.
+
+## Navegação e impacto no código
+
+O índice de código próprio do Workflow ainda está pendente. O índice deve permitir busca de símbolos, dependências e análise de impacto. Até o índice estar integrado, use busca local e confirme as relações nos arquivos e testes. No Unreal, valide os vínculos de Blueprint, reflexão e assets com o editor e as evidências do projeto.
+
+## Implementação
+
+Mantenha o motor em JavaScript sobre Node.js, como a CLI atual. O módulo de memória usa Python e SQLite FTS5. Para indexar código, selecione uma biblioteca de parsing licenciada para redistribuição e mantenha o esquema, as consultas e a integração sob controle do Workflow. Preserve licenças e avisos de atribuição dos componentes incorporados.

@@ -12,7 +12,7 @@ const USAGE = [
   '  node scripts/revisao-local.mjs --listar [--config local.json] [--incluir ecc:*] [--json]',
   '  node scripts/revisao-local.mjs --instalados [--json]',
   '  node scripts/revisao-local.mjs pedido.txt relatorio.json [rodadas] [--config local.json]',
-  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia] [--memoria pasta]',
+  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia] [--referencia arquivo.md] [--memoria pasta]',
 ].join('\n');
 
 const NOT_APPLICABLE = /^\s*\**\s*NAO_SE_APLICA\s*\**\s*:?\s*/i;
@@ -68,7 +68,7 @@ function clip(text, tokens) {
 }
 
 function parseArgs(argv) {
-  const options = { positional: [], listar: false, instalados: false, json: false, config: undefined, include: [], images: [] };
+  const options = { positional: [], listar: false, instalados: false, json: false, config: undefined, include: [], images: [], references: [] };
   for (let index = 0; index < argv.length; index++) {
     const arg = argv[index];
     const value = () => {
@@ -83,6 +83,7 @@ function parseArgs(argv) {
     else if (arg === '--memoria') options.memory = value();
     else if (arg === '--cadeia') options.chain = true;
     else if (arg === '--perfil') options.profile = value();
+    else if (arg === '--referencia') options.references.push(value());
     else if (arg === '--imagem') options.images.push(value());
     else if (arg === '--incluir') options.include.push(...value().split(',').map(item => item.trim()).filter(Boolean));
     else if (arg.startsWith('--')) throw new Error('Opção desconhecida: ' + arg + '\n' + USAGE);
@@ -101,7 +102,7 @@ async function loadImages(paths) {
   }));
 }
 
-async function infer(url, system, input, { object = false, maxTokens, images = [], thinking = false }) {
+async function requestInference(url, system, input, { object = false, maxTokens, images = [], thinking = false, measure }) {
   const text = JSON.stringify(input);
   const content = images.length
     ? [{ type: 'text', text }, ...images.map(image => ({ type: 'image_url', image_url: { url: image.url } }))]
@@ -120,7 +121,10 @@ async function infer(url, system, input, { object = false, maxTokens, images = [
     }),
   });
   if (!response.ok) throw new Error('servidor local ' + url + ' retornou HTTP ' + response.status);
-  const choice = (await response.json()).choices?.[0];
+  const payload = await response.json();
+  const choice = payload.choices?.[0];
+  measure({ entrada_bytes: Buffer.byteLength(system) + Buffer.byteLength(text),
+    saida_bytes: Buffer.byteLength(choice?.message?.content ?? ''), usage: payload.usage });
   const answer = choice?.message?.content?.trim();
   // Um texto livre cortado no limite ainda é útil: volta marcado como truncado.
   if (choice?.finish_reason === 'length' && answer && !object) return answer + TRUNCATED_OUTPUT;
@@ -188,10 +192,13 @@ function memoryCommand(root, args, record) {
   });
 }
 
-async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, chain, memoryRoot) {
+async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, chain, memoryRoot, referencePaths) {
   let brief = (await readFile(briefPath, 'utf8')).trim();
   if (!brief) throw new Error('Inclua objetivo, critérios e evidências no arquivo do pedido.');
   const images = await loadImages(imagePaths);
+  const references = await Promise.all(referencePaths.map(async (path, index) => ({
+    id: 'ref-' + (index + 1), nome: basename(path), texto: await readFile(path, 'utf8'),
+  })));
   const scoped = (critic, name) => profile.criteria.filter(item => item.critico === critic && item.executor === name);
   const evidence = new Map();
   const criterionContext = items => items.map(({ id, descricao, comando }) => {
@@ -218,6 +225,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     },
     ...(profile && { criterios: criterionContext(profile.criteria), verificacoes: [] }),
     motor: [],
+    consumo: [],
     rounds: [],
   };
   await writeFile(outputPath, JSON.stringify(report, null, 2), { flag: 'wx' });
@@ -252,6 +260,13 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
       report.memoria.erro_registro = error.message;
     }
   }
+  const infer = (url, system, input, options) => requestInference(url, system, input, {
+    ...options,
+    measure: usage => report.consumo.push({ url, ...usage }),
+  });
+  const executorBrief = references.length
+    ? brief + '\n\n' + references.map(ref => ref.nome + '\n' + ref.texto).join('\n\n')
+    : brief;
   const engine = new EngineManager(models, { log: event => report.motor.push({ ...event, em: new Date().toISOString() }) });
   const imagesFor = agent => (models[agent.model].imagens ? images : []);
 
@@ -313,7 +328,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         return result.text;
       };
       const candidate = {
-        brief: take(brief, shares.brief),
+        brief: take(executorBrief, shares.brief),
         name: agent.name,
         specialty: agent.specialty,
         criterios: profile && criterionContext(profile.criteria.filter(item => item.executor === agent.name)),
@@ -469,27 +484,45 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         report.cadeia.push(entry);
         await save();
         const checks = profile ? criterionContext(profile.criteria) : [];
+        const history = report.cadeia.slice(0, -1).map(item => ({
+          nivel: item.nivel, versao: item.recebido.versao, parecer: item.parecer,
+        }));
+        const available = new Map(references.map(ref => [ref.id, ref.texto]));
+        if (history.length) available.set('historico', history);
         const input = { brief, criterios: checks, drafts: received.entregas, versao: received.versao,
-          nivel: level + 1, historico: report.cadeia.slice(0, -1).map(item => ({
-            nivel: item.nivel, versao: item.recebido.versao, parecer: item.parecer,
-          })) };
+          nivel: level + 1, devolucao_anterior: turn > 1 ? history.at(-1)?.parecer : undefined,
+          fontes: [...references.map(({ id, nome }) => ({ id, nome })),
+            ...(history.length ? [{ id: 'historico', nome: 'Pareceres anteriores' }] : [])] };
         const model = models[critic.model];
-        const system = scope + '\nUse rigor crescente conforme o nivel informado. ' + correction;
+        const system = scope + '\nUse rigor crescente conforme o nivel informado. ' + correction
+          + ' Se precisar consultar uma fonte, retorne apenas {"consultar":"ID da fonte"}.';
         const imageCost = imagesFor(critic).length * model.tokens_por_imagem;
         const output = Math.min(640, Math.floor(model.contexto / 4));
-        if (estimate(input) + estimateText(system) + output + imageCost + margin(model) > model.contexto) {
-          return 'impasse: pacote completo excede o contexto de ' + critic.name;
-        }
+        entry.consultas = [];
+        const consulted = Object.create(null);
         await engine.use(critic.model);
         try {
-          entry.parecer = await attempt(async () => {
-            const result = parseJsonObject(await infer(model.url, system, input,
-              { object: true, maxTokens: output, images: imagesFor(critic), thinking: model.pensar }));
-            if (!validItem(result) || (result.status === 'revise' && !byName.has(result.executor))) {
-              throw new Error('parecer invalido');
+          for (;;) {
+            const request = entry.consultas.length ? { ...input, fontes_consultadas: consulted } : input;
+            if (estimate(request) + estimateText(system) + output + imageCost + margin(model) > model.contexto) {
+              return 'impasse: pacote completo excede o contexto de ' + critic.name;
             }
-            return result;
-          });
+            const result = await attempt(async () => {
+              const answer = parseJsonObject(await infer(model.url, system, request,
+                { object: true, maxTokens: output, images: imagesFor(critic), thinking: model.pensar }));
+              if (available.has(answer?.consultar) && !Object.hasOwn(consulted, answer.consultar)) return answer;
+              if (!validItem(answer) || (answer.status === 'revise' && !byName.has(answer.executor))) {
+                throw new Error('parecer ou consulta invalida');
+              }
+              return answer;
+            });
+            if (validItem(result)) {
+              entry.parecer = result;
+              break;
+            }
+            consulted[result.consultar] = available.get(result.consultar);
+            entry.consultas.push(result.consultar);
+          }
         } catch (error) {
           entry.erro = error.message;
           await save();
@@ -684,6 +717,7 @@ async function main() {
   const [briefPath, outputPath, roundsArg = '3'] = options.positional;
   const rounds = Number(roundsArg);
   if (!briefPath || !outputPath || !Number.isSafeInteger(rounds) || rounds < 1) throw new Error(USAGE);
+  if (options.references.length && !options.chain) throw new Error('--referencia exige --cadeia');
   const profile = options.profile && await loadProfile(options.profile, catalog);
   const selected = profile?.catalog ?? catalog;
   if (options.chain) {
@@ -693,7 +727,7 @@ async function main() {
       ...configured.filter(agent => agent.name === 'critico-entrega'),
     ];
   }
-  await run(selected, briefPath, outputPath, rounds, options.images, profile, options.chain, options.memory);
+  await run(selected, briefPath, outputPath, rounds, options.images, profile, options.chain, options.memory, options.references);
 }
 
 main().catch(error => {

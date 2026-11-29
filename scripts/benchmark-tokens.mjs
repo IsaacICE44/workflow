@@ -21,12 +21,20 @@ const sources = [
   ['skills/disciplines/create-game-assets/SKILL.md', 36],
   ['skills/unreal/unreal-blueprints/SKILL.md', 30],
 ];
-const skills = (await Promise.all(sources.map(async ([path, lines]) => {
+const excerpts = await Promise.all(sources.map(async ([path, lines]) => {
   const raw = await readFile(join(root, 'library', 'gamedev', path), 'utf8');
   return raw.split(/\r?\n/).slice(0, lines).join('\n').trim();
-}))).join('\n\n');
+}));
+const skills = excerpts.join('\n\n');
 const context = task + '\n\nContexto comum de skills:\n' + skills;
 await writeFile(brief, context);
+const coreBrief = join(dir, 'pedido-base.txt');
+await writeFile(coreBrief, task);
+const references = await Promise.all(excerpts.map(async (text, index) => {
+  const path = join(dir, sources[index][0].split('/').at(-2) + '.md');
+  await writeFile(path, text);
+  return path;
+}));
 const captures = {};
 const asset = 'implementador-3d';
 let sample;
@@ -49,7 +57,9 @@ const server = createServer(async (request, response) => {
   if (input.reviewManual) {
     output = JSON.stringify(item(asset, input.draft, true));
   } else if (response_format && input.nivel) {
-    output = JSON.stringify({ ...item(asset, input.drafts[asset], input.nivel === 2), executor: asset });
+    output = sample.endsWith('cadeia-contexto') && input.nivel === 2 && !input.fontes_consultadas
+      ? JSON.stringify({ consultar: 'ref-2' })
+      : JSON.stringify({ ...item(asset, input.drafts[asset], input.nivel === 2), executor: asset });
   } else if (response_format) {
     output = JSON.stringify(Object.fromEntries(Object.entries(input.drafts).map(([name,draft]) => [name,item(name,draft,true)])));
   } else if (input.name === asset) {
@@ -98,11 +108,12 @@ try {
     captures[sample].status = verdict.status;
     for (const [mode,opts] of [
       ['cruzada',[]], ['seletiva',['--perfil',profile]], ['cadeia',['--cadeia','--perfil',profile]],
+      ['cadeia-contexto',['--cadeia','--perfil',profile,...references.flatMap(path => ['--referencia', path])]],
     ]) {
       sample = (revision ? 'correcao/' : 'direta/')+mode;
       captures[sample]={calls:[]};
       const output=join(dir,sample.replace('/','-')+'.json');
-      await run(process.execPath,[script,brief,output,'3','--config',config,...opts]);
+      await run(process.execPath,[script,mode === 'cadeia-contexto' ? coreBrief : brief,output,'3','--config',config,...opts]);
       const report=JSON.parse(await readFile(output,'utf8'));
       captures[sample].status=report.status;
       captures[sample].pareceres=report.cadeia?.length ?? report.rounds.reduce((sum,r)=>sum+(r.pareceres_novos??r.pareceres),0);
@@ -117,6 +128,7 @@ try {
     bytes: sample.calls.reduce((sum, c) => sum + bytes(c.system) + bytes(c.user) + bytes(c.output), 0),
     status: sample.status,
   }));
+  if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(captures), { flag: 'wx' });
   console.log(JSON.stringify(results, null, 2));
 } finally {
   await new Promise(resolve => server.close(resolve));

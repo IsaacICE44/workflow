@@ -180,6 +180,8 @@ Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com 
 node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --cadeia --config local.json --perfil perfil.json
 ```
 
+Use `--referencia arquivo.md` para separar material de consulta do pedido principal. Repita a opção para cada referência. Os críticos recebem o pedido, a entrega completa e um índice das fontes. Eles podem abrir as referências e o histórico integral durante a revisão. A devolução mais recente do mesmo crítico acompanha a nova tentativa. O campo `consumo` do relatório registra bytes por chamada e os contadores de tokens quando o servidor fornece `usage`.
+
 O número limita as tentativas em cada nível. O modo local trabalha com propostas de mudança e com as evidências coletadas no início da execução. Depois de aplicar alterações no projeto, execute as verificações sobre os arquivos alterados. Se o pacote inteiro exceder o contexto de um modelo, a CLI registra o impasse.
 
 ## Benchmark de tokens

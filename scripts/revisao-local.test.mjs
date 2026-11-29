@@ -471,7 +471,8 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     const { messages, response_format } = JSON.parse(body);
     const input = JSON.parse(messages[1].content);
     const revise = input.nivel === 2 && input.drafts.planner === 'proposta inicial';
-    const content = response_format ? JSON.stringify({
+    const wantsReference = input.nivel === 2 && !input.fontes_consultadas;
+    const content = wantsReference ? JSON.stringify({ consultar: 'ref-1' }) : response_format ? JSON.stringify({
       status: revise ? 'revise' : 'approve', criterio: 'simplicidade', evidence: 'Trecho revisado.',
       suggestion: revise ? 'Remova a duplicacao.' : '', executor: 'planner',
     }) : input.name === 'critico-planejamento' ? 'Remova o segundo bloco.'
@@ -491,13 +492,18 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     await writeFile(profile, JSON.stringify({ criterios: [
       { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-planejamento' },
     ] }));
+    const reference = join(dir, 'estilo.md');
+    await writeFile(reference, 'Criterio adicional para verificar duplicacao.');
     const memory = join(dir, 'memoria');
     await mkdir(join(memory, 'decisoes'), { recursive: true });
     await writeFile(join(memory, 'decisoes', 'projeto.md'), '# Projeto\n\nPreserve o contrato publico.\n');
-    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile, '--memoria', memory]);
+    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile, '--memoria', memory, '--referencia', reference]);
     const report = JSON.parse(await readFile(output, 'utf8'));
     const [first, returned, revised, next] = report.cadeia;
     assert.equal(report.cadeia.length, 13);
+    assert.deepEqual(returned.consultas, ['ref-1']);
+    assert.equal(report.consumo.length, 18);
+    assert.ok(report.consumo.every(call => call.entrada_bytes > 0 && call.saida_bytes > 0));
     assert.match(report.memoria.contexto, /Preserve o contrato publico/);
     const recorded = JSON.parse(await readFile(join(memory, report.memoria.registro), 'utf8'));
     assert.equal(recorded.relatorio, output);

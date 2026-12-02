@@ -6,7 +6,8 @@ Comparamos um fluxo manual com três modos do Workflow. Todos receberam o mesmo 
 | --- | ---: | ---: |
 | Manual com skills separadas | 8.100 tokens · 4 chamadas · 1 parecer | 14.306 tokens · 7 chamadas · 2 pareceres |
 | Workflow seletivo | 16.672 tokens · 6 chamadas · 2 pareceres | 25.289 tokens · 9 chamadas · 3 pareceres |
-| Workflow em cadeia | 45.494 tokens · 16 chamadas · 12 pareceres | 54.646 tokens · 19 chamadas · 13 pareceres |
+| Workflow em cadeia | 40.453 tokens · 16 chamadas · 12 pareceres | 48.585 tokens · 19 chamadas · 13 pareceres |
+| Workflow em cadeia com consulta sob demanda | 13.066 tokens · 17 chamadas · 12 pareceres | 17.239 tokens · 21 chamadas · 13 pareceres |
 | Workflow com revisão cruzada | 78.747 tokens · 24 chamadas · 144 pareceres | 134.587 tokens · 39 chamadas · 288 pareceres |
 
 O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes o volume manual na aprovação direta e 1,77 vez com correção. Dentro do Workflow, o modo seletivo reduziu o volume em 78,8% e 81,2% frente à revisão cruzada. A cadeia reduziu em 48,6% e 63,9%, e a cadeia com consulta sob demanda em 83,4% e 87,2%.

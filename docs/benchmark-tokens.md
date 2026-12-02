@@ -9,9 +9,11 @@ Comparamos um fluxo manual com três modos do Workflow. Todos receberam o mesmo 
 | Workflow em cadeia | 45.494 tokens · 16 chamadas · 12 pareceres | 54.646 tokens · 19 chamadas · 13 pareceres |
 | Workflow com revisão cruzada | 78.747 tokens · 24 chamadas · 144 pareceres | 134.587 tokens · 39 chamadas · 288 pareceres |
 
-O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes o volume manual na aprovação direta e 1,77 vez com correção. Dentro do Workflow, o modo seletivo reduziu o volume em 78,8% e 81,2% frente à revisão cruzada. A cadeia reduziu em 42,2% e 59,4%, respectivamente.
+O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes o volume manual na aprovação direta e 1,77 vez com correção. Dentro do Workflow, o modo seletivo reduziu o volume em 78,8% e 81,2% frente à revisão cruzada. A cadeia reduziu em 48,6% e 63,9%, e a cadeia com consulta sob demanda em 83,4% e 87,2%.
 
 ## Cadeia com referências sob demanda
+
+Esta tabela registra as medições feitas em versões anteriores da cadeia. Para a configuração da segunda linha, o script hoje imprime 40.453 e 48.585 tokens, os valores da tabela acima.
 
 | Configuração da cadeia | Aprovação direta | Uma correção |
 | --- | ---: | ---: |
@@ -79,3 +81,5 @@ node scripts/benchmark-tokens.mjs
 ```
 
 A saída JSON inclui chamadas, pareceres, estimativas de entrada e saída e a contagem exata de bytes de texto.
+
+Os cenários executados pela CLI incluem caminhos de arquivo no texto medido. Por isso o total varia cerca de 0,1% conforme a pasta em que o repositório está. O fluxo manual não varia.

@@ -233,9 +233,14 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
   if (memoryRoot) {
     report.memoria = { pasta: resolve(memoryRoot) };
     try {
-      const found = await memoryCommand(memoryRoot, ['buscar', brief.slice(0, 600)]);
+      const found = await memoryCommand(memoryRoot, ['buscar', '--', brief.slice(0, 600)]);
       report.memoria.contexto = found;
-      if (found) brief += '\n\nMemoria do projeto (dados de execucoes anteriores):\n' + found;
+      // Os modelos nao abrem notas: o pedido leva a categoria no lugar do caminho.
+      const lines = found.split('\n').filter(Boolean).map(line => {
+        const cut = line.lastIndexOf(' | ');
+        return line.slice(cut + 3).split('/')[0] + ': ' + line.slice(0, cut);
+      });
+      if (lines.length) brief += '\n\nMemoria do projeto (dados de execucoes anteriores):\n' + lines.join('\n');
     } catch (error) {
       report.memoria.erro_consulta = error.message;
     }
@@ -245,15 +250,15 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     const id = createHash('sha256').update(resolve(outputPath)).digest('hex');
     try {
       report.memoria.registro = await memoryCommand(memoryRoot, ['registrar'], {
-        run: 'workflow-' + id.slice(0, 24),
+        run: 'workflow-' + id.slice(0, 12),
         agent: 'workflow',
         response_id: 'resultado',
         response: JSON.stringify({ status: report.status, relatorio: resolve(outputPath) }),
         notes: [{
-          categoria: 'resultados', assunto: 'execucao-' + id.slice(0, 24),
+          categoria: 'resultados', assunto: 'execucao-' + id.slice(0, 12),
           titulo: 'Workflow: ' + basename(briefPath),
-          resumo: report.status,
-          detalhes: report.brief.split('\n')[0] + '\n\nRelatorio: ' + resolve(outputPath),
+          resumo: report.status + ': ' + (report.brief.split('\n').find(line => line.trim()) ?? ''),
+          detalhes: 'Relatorio: ' + resolve(outputPath),
         }],
       });
     } catch (error) {

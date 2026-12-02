@@ -9,7 +9,7 @@ node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --memoria .workflow-m
 python scripts/memoria.py --root .workflow-memoria buscar "stamina esquiva"
 ```
 
-Antes de trabalhar, pesquise decisões relacionadas à tarefa. Abra as notas relevantes com `ler`. A CLI de revisão anexa os resumos encontrados e, ao concluir, registra o estado e o caminho do relatório. Use `registrar` para gravar decisões explícitas, descobertas e pendências com uma referência à evidência. Guarde o vault no projeto ou em um diretório de trabalho escolhido pelo usuário.
+Antes de trabalhar, pesquise decisões relacionadas à tarefa. Abra as notas relevantes com `ler`. A busca devolve até quatro linhas com título, resumo e caminho. Ela ignora acentos, aceita prefixos de quatro letras ou mais e omite notas que só coincidem em palavras comuns. Use `--relevancia 0` para listar também essas notas e `--` antes de uma consulta que comece com hífen. Os assuntos aparecem antes dos registros de resposta em `resultados/`. A CLI de revisão anexa os resumos encontrados e, ao concluir, registra o estado e o caminho do relatório. Use `registrar` para gravar decisões explícitas, descobertas e pendências com uma referência à evidência. Guarde o vault no projeto ou em um diretório de trabalho escolhido pelo usuário.
 
 ## Mapeamento entre documentos e código
 

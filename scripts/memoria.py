@@ -5,11 +5,14 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+from stat import S_ISREG
 import sys
 from tempfile import NamedTemporaryFile
+import time
 
 
 CATEGORIES = ("decisoes", "descobertas", "pendencias", "resultados")
+RECEIPTS = "resultados/resposta-"
 
 
 def slug(value):
@@ -17,6 +20,12 @@ def slug(value):
         r"con|prn|aux|nul|(?:com|lpt)[0-9]", value
     ):
         raise ValueError(f"Identificador inválido: {value}")
+    return value
+
+
+def text(value, name):
+    if not isinstance(value, str):
+        raise ValueError(f"O campo {name} deve ser texto")
     return value
 
 
@@ -32,7 +41,15 @@ def atomic_write(path, value):
         try:
             handle.write(value.encode("utf-8"))
             handle.close()
-            temporary.replace(path)
+            for attempt in range(5):
+                try:
+                    temporary.replace(path)
+                    break
+                except PermissionError:
+                    # No Windows, a troca falha enquanto outro processo lê o destino.
+                    if attempt == 4:
+                        raise
+                    time.sleep(0.05 * (attempt + 1))
         finally:
             temporary.unlink(missing_ok=True)
 
@@ -44,6 +61,14 @@ class Memory:
 
     def connect(self):
         db = sqlite3.connect(self.root / "indice.sqlite", timeout=15)
+        # A versão 1 liga cada nota à linha de files pelo rowid. Um índice
+        # anterior é descartado e refeito a partir do Markdown.
+        if db.execute("PRAGMA user_version").fetchone()[0] != 1:
+            db.executescript("""
+                DROP TABLE IF EXISTS files;
+                DROP TABLE IF EXISTS notes;
+                PRAGMA user_version = 1;
+            """)
         db.executescript("""
             CREATE TABLE IF NOT EXISTS files (
                 path TEXT PRIMARY KEY, stamp TEXT NOT NULL
@@ -55,24 +80,31 @@ class Memory:
         """)
         return db
 
-    def record(self, *, run, agent, response_id, response, notes):
+    def record(self, *, run, agent, response_id, response, notes=()):
+        text(response, "response")
         source = Path("respostas", slug(run), slug(agent), slug(response_id) + ".txt")
         response_key = hashlib.sha256(source.as_posix().encode("utf-8")).hexdigest()
-        receipt = self.root / "resultados" / f"resposta-{response_key}.md"
+        receipt = self.root / "resultados" / f"resposta-{response_key[:16]}.md"
+        legacy = receipt.with_name(f"resposta-{response_key}.md")
         changes = {}
         for note in notes:
+            if not isinstance(note, dict):
+                raise ValueError("Cada nota deve ser um objeto")
             category = note["categoria"]
             if category not in CATEGORIES:
                 raise ValueError(f"Categoria inválida: {category}")
             path = Path(category, slug(note["assunto"]) + ".md")
-            if path in changes or self.root / path == receipt:
+            if path in changes:
                 raise ValueError(f"Assunto repetido na captura: {path}")
-            title = one_line(note["titulo"], 120)
-            summary = one_line(note["resumo"], 160)
+            if path.as_posix().startswith(RECEIPTS):
+                raise ValueError(f"Assunto reservado aos registros de resposta: {path}")
+            title = one_line(text(note["titulo"], "titulo"), 120)
+            summary = one_line(text(note["resumo"], "resumo"), 160)
             if not title or not summary:
                 raise ValueError("Título e resumo são obrigatórios")
+            details = text(note.get("detalhes", ""), "detalhes").strip()
             changes[path] = (
-                f"# {title}\n\n{summary}\n\n{note.get('detalhes', '').strip()}\n\n"
+                f"# {title}\n\n{summary}\n\n{details}\n\n"
                 f"## Fonte\n\n{source.as_posix()}\n"
             )
         summaries = [body.splitlines()[2] for body in changes.values()]
@@ -83,7 +115,7 @@ class Memory:
             raw = self.root / source
             if raw.exists() and raw.read_bytes() != response.encode("utf-8"):
                 raise ValueError("Esse ID já identifica outra resposta")
-            if raw.exists() and receipt.exists():
+            if raw.exists() and (receipt.exists() or legacy.exists()):
                 return source.as_posix()
             if not raw.exists():
                 atomic_write(raw, response)
@@ -95,43 +127,63 @@ class Memory:
             ))
         return source.as_posix()
 
-    def search(self, query, limit=4):
-        terms = re.findall(r"[^\W_]+", query)[:12]
+    def search(self, query, limit=4, relevance=0.15):
+        terms = re.findall(r"[^\W_]+", query)
+        terms = list({term.lower(): term for term in terms}.values())[:64]
         if not terms:
             return []
-        match = " OR ".join(f'"{term}"' for term in terms)
+        # Termos de quatro letras ou mais também casam como prefixo.
+        match = " OR ".join(f'"{term}"' + "*" * (len(term) > 3) for term in terms)
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            indexed = dict(db.execute("SELECT path, stamp FROM files"))
+            indexed = {path: (rowid, stamp) for path, rowid, stamp
+                       in db.execute("SELECT path, rowid, stamp FROM files")}
             for category in CATEGORIES:
                 for note in (self.root / category).glob("*.md"):
-                    if not note.is_file() or note.is_symlink():
+                    stat = note.lstat()
+                    if not S_ISREG(stat.st_mode):
                         continue
                     path = note.relative_to(self.root).as_posix()
-                    stat = note.stat()
                     stamp = f"{stat.st_mtime_ns}:{stat.st_size}:{stat.st_ino}"
-                    if indexed.pop(path, None) == stamp:
+                    rowid, old_stamp = indexed.pop(path, (None, None))
+                    if old_stamp == stamp:
                         continue
-                    contents = note.read_text(encoding="utf-8-sig")
+                    contents = note.read_text(encoding="utf-8-sig", errors="replace")
                     lines = [line.strip() for line in contents.splitlines() if line.strip()]
                     title = lines[0].lstrip("# ") if lines else note.stem
                     summary = lines[1] if len(lines) > 1 else ""
-                    db.execute("DELETE FROM notes WHERE path = ?", (path,))
-                    db.execute("INSERT INTO notes VALUES (?, ?, ?, ?)",
-                               (path, title, summary, contents))
-                    db.execute("INSERT OR REPLACE INTO files VALUES (?, ?)", (path, stamp))
-            for path in indexed:
-                db.execute("DELETE FROM notes WHERE path = ?", (path,))
+                    db.execute("DELETE FROM notes WHERE rowid = ?", (rowid,))
+                    rowid = db.execute("INSERT OR REPLACE INTO files VALUES (?, ?)",
+                                       (path, stamp)).lastrowid
+                    db.execute("INSERT INTO notes(rowid, path, title, summary, body)"
+                               " VALUES (?, ?, ?, ?, ?)", (rowid, path, title, summary, contents))
+            for path, (rowid, _) in indexed.items():
+                db.execute("DELETE FROM notes WHERE rowid = ?", (rowid,))
                 db.execute("DELETE FROM files WHERE path = ?", (path,))
             rows = db.execute(
-                """SELECT path, title, summary FROM notes WHERE notes MATCH ?
-                   ORDER BY bm25(notes, 0, 6, 3, 1), path LIMIT ?""",
-                (match, max(1, min(limit, 10))),
-            )
-            return [
-                f"{one_line(title, 80)} | {one_line(summary, 160)} | {path}"
-                for path, title, summary in rows
-            ]
+                """SELECT path, title, summary, body, bm25(notes) FROM notes
+                   WHERE notes MATCH ?
+                   ORDER BY path LIKE 'resultados/resposta-%',
+                            bm25(notes, 0, 6, 3, 1), path""",
+                (match,),
+            ).fetchall()
+            # A pontuação do bm25 é negativa. Fica de fora quem só casa com
+            # termos comuns e pontua muito abaixo do melhor resultado.
+            floor = min((row[4] for row in rows), default=0) * max(0, min(relevance, 1))
+            # Um recibo repete o resumo do assunto que a mesma resposta gravou.
+            results, sources = [], set()
+            for path, title, summary, body, score in rows:
+                if score > floor:
+                    continue
+                source = body.rstrip().rpartition("\n")[2]
+                if not path.startswith(RECEIPTS):
+                    sources.add(source)
+                elif source in sources:
+                    continue
+                results.append(f"{one_line(title, 80)} | {one_line(summary, 160)} | {path}")
+                if len(results) == max(1, min(limit, 10)):
+                    break
+            return results
 
     def read(self, path, offset=0, size=1600):
         path = Path(path)
@@ -160,6 +212,7 @@ class Memory:
 
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -167,6 +220,7 @@ def main():
     search = commands.add_parser("buscar")
     search.add_argument("query")
     search.add_argument("--limite", type=int, default=4)
+    search.add_argument("--relevancia", type=float, default=0.15)
     read = commands.add_parser("ler")
     read.add_argument("path")
     read.add_argument("--offset", type=int, default=0)
@@ -177,13 +231,15 @@ def main():
         if args.command == "registrar":
             print(memory.record(**json.loads(sys.stdin.buffer.read())))
         elif args.command == "buscar":
-            print("\n".join(memory.search(args.query, args.limite)))
+            print("\n".join(memory.search(args.query, args.limite, args.relevancia)))
         else:
             page, more = memory.read(args.path, args.offset, args.tamanho)
             print(page, end="")
             if more:
                 print(f"\n[continua em --offset {max(0, args.offset) + len(page)}]")
-    except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
+    except KeyError as error:
+        parser.exit(1, f"Campo obrigatório ausente: {error}\n")
+    except (OSError, ValueError, TypeError, sqlite3.Error) as error:
         parser.exit(1, f"{error}\n")
 
 

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -466,10 +466,12 @@ test('perfil verifica comandos e repete apenas o parecer invalido', async () => 
 
 test('cadeia repassa a mesma versao e converte o critico anterior em operador', async () => {
   let executorReadSource = false;
+  const prompts = [];
   const server = createServer(async (request, response) => {
     let body = '';
     for await (const chunk of request) body += chunk;
     const { messages, response_format } = JSON.parse(body);
+    prompts.push(messages[1].content);
     const input = JSON.parse(messages[1].content);
     const revise = input.nivel === 2 && input.drafts.planner === 'proposta inicial';
     const wantsReference = input.nivel === 2 && !input.fontes_consultadas;
@@ -511,7 +513,12 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     assert.equal(report.consumo.length, 19);
     assert.ok(executorReadSource);
     assert.ok(report.consumo.every(call => call.entrada_bytes > 0 && call.saida_bytes > 0));
-    assert.match(report.memoria.contexto, /Preserve o contrato publico/);
+    assert.equal(report.memoria.contexto, 'Projeto | Preserve o contrato publico. | decisoes/projeto.md');
+    assert.ok(prompts.some(text => text.includes('decisoes: Projeto | Preserve o contrato publico.')));
+    assert.ok(prompts.every(text => !text.includes('decisoes/projeto.md')));
+    const [note] = await readdir(join(memory, 'resultados')).then(names => names.filter(name => name.startsWith('execucao-')));
+    assert.match(note, /^execucao-[0-9a-f]{12}\.md$/);
+    assert.match(await readFile(join(memory, 'resultados', note), 'utf8'), /^# Workflow: .+\n\n.+: Simplificar o projeto\.\n/);
     const recorded = JSON.parse(await readFile(join(memory, report.memoria.registro), 'utf8'));
     assert.equal(recorded.relatorio, output);
     assert.equal(first.recebido.versao, returned.recebido.versao);

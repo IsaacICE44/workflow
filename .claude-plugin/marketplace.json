@@ -1,6 +1,6 @@
 {
   "name": "workflow",
-  "description": "Fluxo independente para planejar, executar e verificar projetos técnicos e jogos.",
+  "description": "Revisão em cadeia com 12 pares de executor e crítico para Claude Code e Codex. Só aprova com evidência e também roda em modelos locais.",
   "owner": {
     "name": "Isaac"
   },
@@ -8,7 +8,7 @@
     {
       "name": "workflow",
       "source": "./",
-      "description": "Fluxo independente para planejar, executar e verificar projetos técnicos e jogos."
+      "description": "Revisão em cadeia com 12 pares de executor e crítico para Claude Code e Codex. Só aprova com evidência e também roda em modelos locais."
     }
   ]
 }

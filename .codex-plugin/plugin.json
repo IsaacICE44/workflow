@@ -1,6 +1,6 @@
 {
     "name":  "workflow",
-    "version":  "1.8.0",
+    "version":  "1.9.0",
     "description":  "Revisão em cadeia com 12 pares de executor e crítico para Claude Code e Codex. Só aprova com evidência e também roda em modelos locais.",
     "author":  {
                    "name":  "Isaac"

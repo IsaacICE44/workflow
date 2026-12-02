@@ -59,6 +59,8 @@ Local models return change proposals; you apply them to the project. See [local 
 
 More review costs more tokens, and the [reproducible benchmark](docs/benchmark-tokens.md) shows how much. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 17,239 tokens for 13 verdicts (20.5% more).
 
+In Claude Code and Codex, each reviewer is a subagent with its own startup and file-reading cost, which the benchmark does not measure. The skill therefore runs the project's checks first and asks for a single review of the changes by default. The chain runs when you ask for it: the paired critic of each executor that changed something, then the delivery critic. Ask for the full chain to use every level.
+
 ## License
 
 Original Workflow content is distributed under the [MIT license](LICENSE). [ECC](third-party/ecc/README.md) and [Superpowers](third-party/superpowers/README.md) components keep their own licenses and credits.

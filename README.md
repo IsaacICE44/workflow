@@ -2,7 +2,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.8.0](https://img.shields.io/badge/vers%C3%A3o-1.8.0-informational.svg)](.claude-plugin/plugin.json)
+[![Versão 1.9.0](https://img.shields.io/badge/vers%C3%A3o-1.9.0-informational.svg)](.claude-plugin/plugin.json)
 
 **Revisão em cadeia para Claude Code e Codex: 12 pares de executor e crítico que só aprovam uma entrega com evidência, e que também rodam em modelos locais.**
 
@@ -109,6 +109,8 @@ Revisar mais custa mais, e o [benchmark reproduzível](docs/benchmark-tokens.md)
 | Workflow com revisão cruzada | 134.587 | 288 |
 
 A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse cenário e mantém os 12 níveis de revisão. Em modelos locais, esse custo é tempo de máquina.
+
+No Claude Code e no Codex, cada revisor é um subagente com custo próprio de arranque e de leitura de arquivos, que o benchmark não mede. Por isso a skill executa primeiro as verificações do projeto e pede, por padrão, uma única revisão sobre as alterações. A cadeia roda quando você pede: o crítico par de quem alterou artefatos e o crítico de entrega por último. Peça a cadeia completa para usar todos os níveis.
 
 ## Memória por projeto
 

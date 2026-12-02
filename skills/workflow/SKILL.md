@@ -57,11 +57,26 @@ No Claude Code, escolha os agentes incorporados de acordo com o trabalho:
 
 Peça que o agente responda em português do Brasil e aplique os critérios do projeto. Para Blender → Unreal, use `workflow:planejador-3d`, `workflow:implementador-3d` e `workflow:revisor-visual-3d`. Os críticos `workflow:critico-*` revisam a entrega do executor correspondente.
 
+## Revisão
+
+Antes de pedir um parecer, execute as verificações objetivas da tarefa: testes, lint, build e os comandos ou evidências que o projeto declara. Corrija o que falhar. Uma verificação que falha dispensa o parecer.
+
+Por padrão, peça uma revisão: um agente, uma vez, sobre as alterações. Use `workflow:code-reviewer` para código e `workflow:delivery-reviewer` para os demais artefatos. Envie o objetivo, os critérios de aceitação, o diff ou a lista de arquivos alterados e o resultado dos checks.
+
+Em toda revisão, peça ao agente que:
+
+- relate somente problemas que consiga sustentar com evidência no material alterado;
+- agrupe achados semelhantes e deixe de fora estilo e código não alterado, salvo falha crítica;
+- use até 40 palavras para a evidência e 40 para a correção de cada achado;
+- sem achados, responda com o veredito e uma linha sobre o que conferiu.
+
 ## Revisão em cadeia
 
-Quando a tarefa pedir a cadeia de críticos, use os níveis na ordem da equipe, com o crítico de entrega por último. Apenas o nível ativo decide. Trate todo crítico como generalista e revise a versão inteira em cada nível, com rigor crescente. Examine comportamento, integração, testes, desempenho, acessibilidade, segurança defensiva, artefatos e documentação. Verifique também excesso de código, abstrações evitáveis e dependências sem uso.
+Use a cadeia quando a pessoa pedir. Ela tem dois níveis ou mais: o crítico par de cada executor que alterou artefatos, na ordem da equipe, e `workflow:critico-entrega` por último. Pule o nível cuja especialidade não tem artefato alterado e registre o pulo. Use todos os níveis quando a pessoa pedir a cadeia completa.
 
-Cada aprovação identifica a versão entregue ao próximo nível. Após o repasse, o crítico passa a operador. Em caso de devolução, o crítico anterior coordena os demais operadores e executores. A correção volta ao mesmo nível, com os checks afetados executados novamente. Registre critério, evidência, correção solicitada e resultado dos checks. Encerre com impasse se o limite for atingido ou se faltar evidência indispensável.
+Apenas o nível ativo decide. Cada nível recebe o objetivo, os critérios, o diff da entrega, o resultado dos checks e o veredito dos níveis anteriores em uma linha cada. Cada aprovação identifica a versão entregue ao próximo nível.
+
+Em caso de devolução, o executor responsável corrige e os checks afetados rodam de novo. A correção volta ao mesmo crítico. Quando o cliente permitir, continue o agente que devolveu, enviando apenas o diff da correção e os checks. Registre critério, evidência, correção solicitada e resultado dos checks. Encerre com impasse após duas devoluções no mesmo nível ou se faltar evidência indispensável.
 
 ## 4. Verifique a entrega
 

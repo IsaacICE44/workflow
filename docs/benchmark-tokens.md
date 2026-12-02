@@ -83,4 +83,15 @@ node scripts/benchmark-tokens.mjs
 
 A saída JSON inclui chamadas, pareceres, estimativas de entrada e saída e a contagem exata de bytes de texto.
 
+## Consumo real no Claude Code
+
+O benchmark acima estima o texto da CLI local. No Claude Code, cada agente tem também um custo de arranque (instruções do sistema, ferramentas e skills instaladas) e reenvia o contexto a cada chamada. Para medir esse consumo nos transcripts da sua máquina:
+
+```sh
+node scripts/consumo.mjs
+node scripts/consumo.mjs --agente=workflow --json
+```
+
+O script lê os contadores de uso de `~/.claude/projects` (ou da pasta informada) e mostra, por tipo de agente, as medianas de arranque, chamadas, entrada e saída. Ele não lê nem imprime o conteúdo das conversas. Use poucas execuções como indício, não como média.
+
 Os cenários executados pela CLI incluem caminhos de arquivo no texto medido. Por isso o total varia cerca de 0,1% conforme a pasta em que o repositório está. O fluxo manual não varia.

@@ -133,7 +133,7 @@ A busca ignora acentos, aceita prefixos de quatro letras ou mais e deixa de fora
 A suíte usa servidores simulados para testar revisão, perfis, memória e troca de modelos.
 
 ```sh
-node --test scripts/revisao-local.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs
 python -m unittest discover -s scripts
 ```
 

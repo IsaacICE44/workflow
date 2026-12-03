@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.10.0](https://img.shields.io/badge/vers%C3%A3o-1.10.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.11.0](https://img.shields.io/badge/vers%C3%A3o-1.11.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -86,6 +86,9 @@ Abra uma nova sessão e diga o que você quer e como conferir:
 | Código que pede testes | `workflow:test-driven-development` |
 | Tarefas independentes em paralelo | `workflow:subagent-driven-development` |
 | Revisar uma entrega | `workflow:code-reviewer` ou `workflow:delivery-reviewer` |
+| Segurança, banco de dados ou práticas de uma linguagem | `workflow:revisor-seguranca`, `workflow:revisor-banco-de-dados` ou `workflow:revisor-de-stack` |
+| Documentação, limpeza ou testes de ponta a ponta | `workflow:documentador`, `workflow:limpador-de-codigo` ou `workflow:testador-e2e` |
+| Pesquisa com fontes ou análise de dados | `workflow:pesquisador` ou `workflow:analista-de-dados` |
 | Antes de dizer que terminou | `workflow:verification-before-completion` |
 | Prática de uma stack ou área | busca na biblioteca de 314 skills |
 | Jogo ou asset 3D | roteador de jogos, com 12 engines |
@@ -171,7 +174,7 @@ A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse
 | | Componente | Conteúdo |
 | :-: | --- | --- |
 | 🧩 | [Skills](skills) | A skill principal `workflow`, com a tabela de rotas, e [12 skills de desenvolvimento](third-party/superpowers/README.md). |
-| 🤖 | [Agentes](agents) | 24 agentes: 12 executores e 12 críticos. |
+| 🤖 | [Agentes](agents) | 32 agentes próprios: 20 executores e revisores especializados, como segurança, banco de dados, linguagem, documentação, pesquisa e dados, e 12 críticos. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
 | 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode e RTK ligados pelo próprio plugin; Watch e Headroom sob demanda. Os executáveis de RTK e Headroom têm alvo Windows x64. |

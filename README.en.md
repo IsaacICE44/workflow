@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.10.0](https://img.shields.io/badge/version-1.10.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.11.0](https://img.shields.io/badge/version-1.11.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -88,7 +88,7 @@ Local models return change proposals; you apply them to the project. See [local 
 ## What is included
 
 - The main [`workflow` skill](skills/workflow/SKILL.md), with the route table, and [12 development skills](third-party/superpowers/README.md).
-- 24 [agents](agents): 12 executors and 12 critics.
+- 32 [agents](agents) written for Workflow: 20 executors and specialized reviewers (security, database, language, documentation, research and data) and 12 critics.
 - An [on-demand library](library/ecc/CATALOG.md) indexing 314 skills.
 - [Game development skills](library/gamedev/README.md): 79 skills, a router and six Unreal skills.
 - [Per-project memory](skills/workflow/references/memoria-e-mapeamento.md): Markdown notes with a rebuildable SQLite FTS5 index (Python 3.10+).

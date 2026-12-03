@@ -20,6 +20,12 @@ Escolha a rota pela situação e diga à pessoa, em uma linha, qual escolheu. Ca
 | Tarefas independentes em paralelo | `workflow:subagent-driven-development` |
 | Trabalho isolado em um branch | `workflow:using-git-worktrees` e `workflow:finishing-a-development-branch` |
 | Revisar uma entrega | seção Revisão, com `workflow:code-reviewer` ou `workflow:delivery-reviewer` |
+| Revisar segurança, banco de dados ou práticas de uma linguagem | `workflow:revisor-seguranca`, `workflow:revisor-banco-de-dados` ou `workflow:revisor-de-stack` |
+| Remover código morto ou simplificar | `workflow:limpador-de-codigo` |
+| Escrever ou atualizar documentação | `workflow:documentador` |
+| Testar fluxos de ponta a ponta | `workflow:testador-e2e` |
+| Pesquisa com fontes | `workflow:pesquisador` |
+| Pergunta respondida com dados | `workflow:analista-de-dados` |
 | Parecer recebido de um revisor | `workflow:receiving-code-review` |
 | Antes de dizer que terminou | `workflow:verification-before-completion` |
 | Prática de uma stack ou área, como web, dados, design, texto, pesquisa ou operação | [catálogo por etapa](references/capacidades.md) e busca no [índice da biblioteca](../../library/ecc/CATALOG.md) |
@@ -80,6 +86,12 @@ No Claude Code, escolha os agentes incorporados de acordo com o trabalho:
 - `workflow:build-error-resolver` para erros de build em TypeScript e `workflow:tdd-guide` quando TDD fizer parte da tarefa.
 - `workflow:performance-optimizer` e `workflow:a11y-architect` para desempenho e acessibilidade.
 - `workflow:delivery-reviewer` para revisar a entrega final ou mudanças de gameplay.
+- `workflow:revisor-seguranca` e `workflow:revisor-banco-de-dados` quando a alteração toca entradas externas, acesso, consultas ou migrações.
+- `workflow:revisor-de-stack` para as práticas da linguagem ou do framework. Envie no pedido o caminho da skill da stack encontrada no índice da biblioteca.
+- `workflow:limpador-de-codigo`, `workflow:documentador` e `workflow:testador-e2e` para limpeza, documentação e testes de ponta a ponta.
+- `workflow:pesquisador` e `workflow:analista-de-dados` para pesquisa com fontes e análise de dados, também em trabalhos sem código.
+
+Esses revisores especializados substituem a revisão padrão quando a alteração é da especialidade deles. Não some um revisor especializado à revisão padrão sem pedido.
 
 Peça que o agente responda em português do Brasil e aplique os critérios do projeto. Para Blender → Unreal, use `workflow:planejador-3d`, `workflow:implementador-3d` e `workflow:revisor-visual-3d`. Os críticos `workflow:critico-*` revisam a entrega do executor correspondente.
 

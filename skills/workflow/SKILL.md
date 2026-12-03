@@ -7,6 +7,29 @@ description: Fluxo autônomo de Isaac para decidir, planejar, implementar, revis
 
 Responda em português do Brasil. Ao retomar o trabalho, recupere a etapa atual na fonte disponível, como código, plano, issue ou artefato. Identifique o resultado esperado e quem vai usá-lo.
 
+## Rotas
+
+Escolha a rota pela situação e diga à pessoa, em uma linha, qual escolheu. Carregue a skill indicada pela ferramenta de skills e siga o texto dela. A pessoa não precisa conhecer os nomes.
+
+| Situação | Use |
+| --- | --- |
+| Pedido com decisões em aberto | `workflow:brainstorming` |
+| Solução definida, com várias etapas | `workflow:writing-plans` e depois `workflow:executing-plans` |
+| Bug ou comportamento inesperado | `workflow:systematic-debugging` |
+| Código novo ou alterado que pede testes | `workflow:test-driven-development` |
+| Tarefas independentes em paralelo | `workflow:subagent-driven-development` |
+| Trabalho isolado em um branch | `workflow:using-git-worktrees` e `workflow:finishing-a-development-branch` |
+| Revisar uma entrega | seção Revisão, com `workflow:code-reviewer` ou `workflow:delivery-reviewer` |
+| Parecer recebido de um revisor | `workflow:receiving-code-review` |
+| Antes de dizer que terminou | `workflow:verification-before-completion` |
+| Prática de uma stack ou área, como web, dados, design, texto, pesquisa ou operação | busca no [índice da biblioteca](../../library/ecc/CATALOG.md) |
+| Jogo ou asset 3D | [roteador de jogos](../../library/gamedev/router/SKILL.md) |
+| Decisão anterior do projeto | [roteiro de memória](references/memoria-e-mapeamento.md) |
+| Consumo de tokens por agente | `node scripts/consumo.mjs` na pasta do plugin |
+| Revisão com modelos locais | `node scripts/revisao-local.mjs`, descrita em `docs/modelos-locais.md` |
+
+Uma tarefa direta dispensa rota. Em trabalhos sem código, como um texto, um relatório ou uma análise, as rotas de decisão, plano, revisão e verificação valem do mesmo modo.
+
 ## Modo Foco
 
 Ative quando a pessoa pedir `modo foco` e mantenha a preferência na conversa até ela pedir `sair do modo foco`. O agente principal aplica o formato às atualizações e à resposta final, sem alterar a execução, os checks ou os artefatos solicitados.

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Mede o consumo real de tokens nos transcripts do Claude Code, por tipo de agente.
-// Lê somente os contadores de uso de cada chamada; não imprime o conteúdo das conversas.
 import { createReadStream } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -10,9 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 export const MAIN = 'sessão principal';
 
-// Uma resposta do modelo ocupa várias linhas com o mesmo id e o mesmo uso: conta uma vez.
 export async function summarize(lines) {
-  const calls = new Map();
+  const callsById = new Map();
   for await (const line of lines) {
     if (!line.includes('"usage"')) continue;
     let entry;
@@ -20,12 +17,12 @@ export async function summarize(lines) {
     const message = entry.type === 'assistant' ? entry.message : null;
     if (!message?.usage || !message.id) continue;
     const { input_tokens = 0, cache_creation_input_tokens = 0, cache_read_input_tokens = 0, output_tokens = 0 } = message.usage;
-    calls.set(message.id, {
+    callsById.set(message.id, {
       entrada: input_tokens + cache_creation_input_tokens + cache_read_input_tokens,
       saida: output_tokens, modelo: message.model,
     });
   }
-  const list = [...calls.values()];
+  const list = [...callsById.values()];
   if (!list.length) return null;
   return {
     chamadas: list.length,

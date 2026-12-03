@@ -21,8 +21,8 @@ test('agrupa por agente e conta cada resposta uma vez', async () => {
     'linha quebrada {"usage"',
   ].join('\n'));
 
-  // A resposta r1 aparece em duas linhas, como nos transcripts reais.
-  await writeFile(join(agents, 'agent-a.jsonl'), [call('r1', 2, 100, 0, 5), call('r1', 2, 100, 0, 5), call('r2', 2, 0, 100, 7)].join('\n'));
+  const repeatedResponse = call('r1', 2, 100, 0, 5);
+  await writeFile(join(agents, 'agent-a.jsonl'), [repeatedResponse, repeatedResponse, call('r2', 2, 0, 100, 7)].join('\n'));
   await writeFile(join(agents, 'agent-a.meta.json'), JSON.stringify({ agentType: 'workflow:code-reviewer' }));
   await writeFile(join(agents, 'agent-b.jsonl'), call('r3', 4, 300, 0, 9, 'modelo-b'));
   await writeFile(join(agents, 'agent-b.meta.json'), JSON.stringify({ agentType: 'workflow:code-reviewer' }));

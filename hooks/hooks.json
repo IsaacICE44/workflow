@@ -1,16 +1,16 @@
 {
-    "hooks":  {
-                  "SessionStart":  [
-                                       {
-                                           "matcher":  "startup|resume|clear",
-                                           "hooks":  [
-                                                         {
-                                                             "type":  "command",
-                                                             "command":  "node -e \"console.log(JSON.stringify({systemMessage:\u0027Workflow 1.9.0 ativo. Ainda está em desenvolvimento, então podem ocorrer falhas. Vamos corrigi-las ao longo do desenvolvimento.\u0027}))\"",
-                                                             "timeout":  3
-                                                         }
-                                                     ]
-                                       }
-                                   ]
-              }
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/inicio.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
 }

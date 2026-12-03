@@ -1,6 +1,6 @@
-# Catálogo para desenvolvimento de jogos
+# Catálogo de capacidades
 
-Verifique quais recursos estão instalados, habilitados e autenticados no cliente da sessão. Este catálogo reúne as capacidades identificadas no ambiente original, agrupadas por etapa.
+Verifique quais recursos estão instalados, habilitados e autenticados no cliente da sessão. Este catálogo reúne as capacidades identificadas no ambiente original, agrupadas por etapa. As etapas valem para software, jogos e trabalhos sem código.
 
 | Etapa | Skills | Plugins e ferramentas |
 | --- | --- | --- |

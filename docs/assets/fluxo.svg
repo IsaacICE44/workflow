@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 290" role="img" aria-label="Fluxo do Workflow: pedido, rota, execução, verificações, revisão única e entrega com prova">
+  <defs>
+    <marker id="seta" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#6e7681"/></marker>
+    <marker id="volta-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#f85149"/></marker>
+    <marker id="volta-4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#d29922"/></marker>
+  </defs>
+  <rect width="1080" height="290" rx="18" fill="#0d1117"/>
+  <rect x="0.5" y="0.5" width="1079" height="289" rx="18" fill="none" stroke="#30363d"/>
+  <text x="30" y="42" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="600" fill="#9198a1">COMO UMA TAREFA ANDA</text>
+  <path d="M183 118 H199" stroke="#6e7681" stroke-width="2" marker-end="url(#seta)"/>
+  <path d="M357 118 H373" stroke="#6e7681" stroke-width="2" marker-end="url(#seta)"/>
+  <path d="M531 118 H547" stroke="#6e7681" stroke-width="2" marker-end="url(#seta)"/>
+  <path d="M705 118 H721" stroke="#6e7681" stroke-width="2" marker-end="url(#seta)"/>
+  <path d="M879 118 H895" stroke="#6e7681" stroke-width="2" marker-end="url(#seta)"/>
+  
+  <g>
+    <rect x="30" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <text x="105" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#58a6ff">1</text>
+    <text x="105" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Seu pedido</text>
+    <text x="105" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">o resultado esperado</text>
+  </g>
+  <g>
+    <rect x="204" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <text x="279" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#58a6ff">2</text>
+    <text x="279" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Rota</text>
+    <text x="279" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">skill, agente, comando</text>
+  </g>
+  <g>
+    <rect x="378" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#58a6ff" stroke-width="2"/>
+    <text x="453" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#58a6ff">3</text>
+    <text x="453" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Execução</text>
+    <text x="453" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">o trabalho é feito</text>
+  </g>
+  <g>
+    <rect x="552" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+    <text x="627" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">4</text>
+    <text x="627" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Verificações</text>
+    <text x="627" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">sem gastar modelo</text>
+  </g>
+  <g>
+    <rect x="726" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#d29922" stroke-width="2"/>
+    <text x="801" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#d29922">5</text>
+    <text x="801" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Revisão única</text>
+    <text x="801" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">só com evidência</text>
+  </g>
+  <g>
+    <rect x="900" y="70" width="150" height="96" rx="14" fill="#161b22" stroke="#3fb950" stroke-width="2"/>
+    <text x="975" y="98" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#3fb950">6</text>
+    <text x="975" y="124" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="17" font-weight="700" fill="#f0f6fc">Entrega</text>
+    <text x="975" y="146" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#9198a1">com as provas</text>
+  </g>
+  <path d="M627 169 V190 Q627 200 617 200 H481 Q471 200 471 190 V173" fill="none" stroke="#f85149" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#volta-3)"/>
+  <text x="549" y="218" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#f85149">falhou: volta para corrigir</text>
+  <path d="M801 169 V232 Q801 242 791 242 H445 Q435 242 435 232 V173" fill="none" stroke="#d29922" stroke-width="2" stroke-dasharray="5 5" marker-end="url(#volta-4)"/>
+  <text x="618" y="260" text-anchor="middle" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12.5" fill="#d29922">devolvida com evidência</text>
+</svg>

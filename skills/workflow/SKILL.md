@@ -36,6 +36,8 @@ Escolha a rota pela situação e diga à pessoa, em uma linha, qual escolheu. Ca
 | Consumo de tokens por agente | `node scripts/consumo.mjs` na pasta do plugin |
 | Revisão com modelos locais | `node scripts/revisao-local.mjs`, descrita em `docs/modelos-locais.md` |
 
+No Claude Code, o plugin sugere rotas a cada pedido, a partir das palavras usadas. A sugestão é um atalho: confira com a tabela e use a rota que fizer sentido. A pessoa não deve precisar digitar comandos.
+
 Uma tarefa direta dispensa rota. Em trabalhos sem código, como um texto, um relatório ou uma análise, as rotas de decisão, plano, revisão e verificação valem do mesmo modo.
 
 ## Modo Foco

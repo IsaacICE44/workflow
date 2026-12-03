@@ -205,12 +205,12 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 | --- | --- |
 | `skills/workflow/` | Instruções usadas pelos agentes |
 | `agents/` e `config/equipe.json` | Agentes e equipe de revisão local |
-| `hooks/` | Início de sessão, memória a cada pedido e RTK nos comandos de terminal |
+| `hooks/` | Início de sessão, rota e memória a cada pedido e RTK nos comandos de terminal |
 | `scripts/` | CLI, gerenciamento dos modelos, memória e medidor de consumo |
 | `library/` | Material consultado sob demanda |
 
 ```sh
-node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs scripts/rotas.test.mjs
 python -m unittest discover -s scripts
 ```
 

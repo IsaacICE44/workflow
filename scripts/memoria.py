@@ -9,10 +9,30 @@ from stat import S_ISREG
 import sys
 from tempfile import NamedTemporaryFile
 import time
+import unicodedata
 
 
 CATEGORIES = ("decisoes", "descobertas", "pendencias", "resultados")
 RECEIPTS = "resultados/resposta-"
+SOURCE_SECTION = "\n## Fonte"
+STOPWORDS = frozenset("""
+    a o e as os um uma uns umas de do da dos das em no na nos nas por para pra com sem sob sobre
+    entre ate que se como quando onde qual quais quem porque pois mas ou nem ja nao sim tambem
+    muito muita muitos muitas mais menos so apenas este esta estes estas esse essa esses essas
+    isto isso aquele aquela aquilo meu minha seu sua nosso nossa ele ela eles elas eu tu voce
+    voces me te lhe ao aos pela pelo pelas pelos num numa ser estar ter haver foi era sao estao
+    tem tinha vai vou fazer faz faco fazendo feito pode podem ha
+    the of to in on for with and or is are be this that it at by an from
+""".split())
+
+
+def fold(value):
+    decomposed = unicodedata.normalize("NFD", value.lower())
+    return "".join(char for char in decomposed if not unicodedata.combining(char))
+
+
+def words(value):
+    return re.findall(r"[^\W_]+", fold(value))
 
 
 def slug(value):
@@ -127,11 +147,18 @@ class Memory:
             ))
         return source.as_posix()
 
-    def search(self, query, limit=4, relevance=0.15):
-        terms = re.findall(r"[^\W_]+", query)
-        terms = list({term.lower(): term for term in terms}.values())[:64]
+    def search(self, query, limit=4, relevance=0.15, min_terms=1):
+        terms = [term for term in dict.fromkeys(words(query))
+                 if len(term) > 1 and term not in STOPWORDS][:64]
         if not terms:
             return []
+        required = max(1, min(min_terms, len(terms)))
+
+        def shared(body):
+            found = set(words(body.partition(SOURCE_SECTION)[0]))
+            return sum(any(word == term or (len(term) > 3 and word.startswith(term))
+                           for word in found) for term in terms)
+
         # Termos de quatro letras ou mais também casam como prefixo.
         match = " OR ".join(f'"{term}"' + "*" * (len(term) > 3) for term in terms)
         with closing(self.connect()) as db, db:
@@ -173,7 +200,7 @@ class Memory:
             # Um recibo repete o resumo do assunto que a mesma resposta gravou.
             results, sources = [], set()
             for path, title, summary, body, score in rows:
-                if score > floor:
+                if score > floor or shared(body) < required:
                     continue
                 source = body.rstrip().rpartition("\n")[2]
                 if not path.startswith(RECEIPTS):
@@ -221,6 +248,7 @@ def main():
     search.add_argument("query")
     search.add_argument("--limite", type=int, default=4)
     search.add_argument("--relevancia", type=float, default=0.15)
+    search.add_argument("--termos", type=int, default=1)
     read = commands.add_parser("ler")
     read.add_argument("path")
     read.add_argument("--offset", type=int, default=0)
@@ -231,7 +259,7 @@ def main():
         if args.command == "registrar":
             print(memory.record(**json.loads(sys.stdin.buffer.read())))
         elif args.command == "buscar":
-            print("\n".join(memory.search(args.query, args.limite, args.relevancia)))
+            print("\n".join(memory.search(args.query, args.limite, args.relevancia, args.termos)))
         else:
             page, more = memory.read(args.path, args.offset, args.tamanho)
             print(page, end="")

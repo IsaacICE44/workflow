@@ -13,7 +13,7 @@ Antes de trabalhar, pesquise decisões relacionadas à tarefa. Abra as notas rel
 
 ## Memória automática no Claude Code
 
-O plugin consulta a memória a cada pedido e inclui até três notas relacionadas, com título, resumo e caminho. A pasta é `.workflow-memoria` no projeto, quando ela existe. Nos demais casos, o plugin usa uma pasta por projeto em `~/.workflow-memoria`. Defina `WORKFLOW_MEMORIA` para apontar outra pasta. Sem Python 3.10 ou superior, a consulta é ignorada.
+O plugin consulta a memória a cada pedido e inclui até três notas relacionadas, com título, resumo e caminho. Palavras comuns são ignoradas, e uma nota só entra quando tem pelo menos dois termos do pedido (`--termos 2`). A pasta é `.workflow-memoria` na raiz do projeto, quando ela existe. Nos demais casos, o plugin usa uma pasta por projeto em `~/.workflow-memoria`. A raiz do projeto é a pasta com `.git` mais próxima acima da pasta atual. Defina `WORKFLOW_MEMORIA` para apontar outra pasta. Sem Python 3.10 ou superior, a consulta é ignorada.
 
 Grave uma nota a partir da pasta do projeto:
 

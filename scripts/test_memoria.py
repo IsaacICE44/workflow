@@ -143,7 +143,8 @@ class MemoryTest(unittest.TestCase):
         self.corpus()
         self.assertEqual(sorted(self.paths("imagens de login")),
                          ["descobertas/cache.md", "descobertas/sessao-login.md"])
-        self.assertEqual(len(self.paths("imagens de login", relevance=0)), 4)
+        self.assertEqual(len(self.paths("imagens de login", relevance=0)), 2)
+        self.assertEqual(len(self.paths("imagens login rotina", relevance=0)), 4)
 
     def test_consulta_longa_usa_todos_os_termos(self):
         self.corpus()
@@ -160,6 +161,18 @@ class MemoryTest(unittest.TestCase):
         }])
         self.assertEqual(self.paths("stamina"),
                          ["descobertas/stamina.md", "pendencias/auditoria.md"])
+
+    def test_palavras_comuns_do_pedido_nao_trazem_notas(self):
+        self.corpus()
+        self.assertEqual(self.paths("para que serve a tela de ajuda do sistema"), [])
+        self.assertEqual(self.paths("fonte"), [])
+
+    def test_minimo_de_termos_em_comum(self):
+        self.corpus()
+        self.assertEqual(self.paths("corrigir a sessão de login", min_terms=2),
+                         ["descobertas/sessao-login.md"])
+        self.assertEqual(self.paths("corrigir o cache do servidor", min_terms=2), [])
+        self.assertEqual(self.paths("cache", min_terms=2), ["descobertas/cache.md"])
 
     def test_busca_por_prefixo(self):
         self.corpus()

@@ -1,9 +1,8 @@
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { readFile, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { basename, extname, resolve } from 'node:path';
 import { discoverInstalled, formatCatalog, loadCatalog } from './catalogo.mjs';
+import { runMemory } from './memoria-local.mjs';
 import { EngineManager } from './motor.mjs';
 import { collectEvidence, loadProfile } from './perfil.mjs';
 
@@ -119,6 +118,9 @@ async function requestInference(url, system, input, { object = false, maxTokens,
       ...(thinking ? {} : { chat_template_kwargs: { enable_thinking: false } }),
       ...(object ? { response_format: { type: 'json_object' } } : {}),
     }),
+  }).catch(error => {
+    if (error.name === 'TimeoutError') throw error;
+    throw new Error('o servidor local ' + url + ' não responde; inicie o llama-server nesse endereço');
   });
   if (!response.ok) throw new Error('servidor local ' + url + ' retornou HTTP ' + response.status);
   const payload = await response.json();
@@ -175,21 +177,9 @@ function byModel(agents, current) {
 }
 
 function memoryCommand(root, args, record) {
-  const script = fileURLToPath(new URL('./memoria.py', import.meta.url));
-  return new Promise((resolveCommand, reject) => {
-    const child = spawn('python', [script, '--root', resolve(root), ...args], { windowsHide: true, timeout: 15000 });
-    child.stdout.setEncoding('utf8');
-    child.stderr.setEncoding('utf8');
-    let output = '';
-    let errors = '';
-    child.stdout.on('data', text => { output = (output + text).slice(-6000); });
-    child.stderr.on('data', text => { errors = (errors + text).slice(-2000); });
-    child.once('error', reject);
-    child.stdin.on('error', reject);
-    child.once('close', code => code === 0 ? resolveCommand(output.trim())
-      : reject(new Error(errors.trim() || 'Processo de memoria terminou com codigo ' + code)));
-    child.stdin.end(record && JSON.stringify(record));
-  });
+  const result = runMemory(resolve(root), args, record ? JSON.stringify(record) : '', 15000);
+  if (!result.ok) throw new Error(result.error || 'A memória não respondeu.');
+  return result.output;
 }
 
 async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, chain, memoryRoot, referencePaths) {

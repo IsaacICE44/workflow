@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.11.0](https://img.shields.io/badge/version-1.11.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.11.1](https://img.shields.io/badge/version-1.11.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -35,7 +35,7 @@ The agent instructions, the CLI messages and the detailed documentation are writ
 
 | Problem | How Workflow handles it |
 | --- | --- |
-| The model claims success without evidence | Checks run your project's commands and compare recorded measurements. A failed check blocks approval before any model call. |
+| The model claims success without evidence | Checks run your project's commands and compare recorded measurements. A failed check blocks approval, whatever the reviewers say. |
 | You do not know which skill or command to use | The route table maps each situation to the right skill, agent or script, and a notice at session start reminds the assistant to load it. |
 | Review spends too many tokens | The default is a single review of the changes. The chain of critics runs only on request, and a script measures real use per agent. |
 | The code cannot leave the machine | The review team also runs on `llama-server` with GGUF weights. With little VRAM, Workflow loads one model at a time. |

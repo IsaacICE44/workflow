@@ -14,7 +14,7 @@ const query = String(event.prompt ?? '').replace(/^\/\S+\s*/, '').slice(0, MAX_Q
 const root = memoryRoot(event.cwd ?? process.cwd());
 
 if (query.length >= MIN_QUERY_LENGTH && existsSync(root)) {
-  const found = runMemory(root, ['buscar', '--limite', '3', '--', query]);
+  const found = runMemory(root, ['buscar', '--limite', '3', '--termos', '2', '--', query]);
   if (found.ok && found.output) {
     console.log(JSON.stringify({
       hookSpecificOutput: {

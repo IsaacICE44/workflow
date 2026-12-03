@@ -1,6 +1,6 @@
 {
     "name":  "workflow",
-    "version":  "1.11.0",
+    "version":  "1.11.1",
     "description":  "Do pedido ao pronto, com prova: escolhe a rota certa para cada tarefa, roda as verificações do projeto antes de gastar modelo e só aprova com evidência. Para Claude Code e Codex, com revisão em modelos locais.",
     "author":  {
                    "name":  "Isaac"

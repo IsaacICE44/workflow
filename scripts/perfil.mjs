@@ -81,7 +81,7 @@ export async function collectEvidence({ criteria, cwd }) {
       execFile(file, args, { cwd, shell: false, windowsHide: true, timeout: 120_000, maxBuffer: 1024 * 1024 },
         (error, stdout, stderr) => resolveResult({
           estado: error ? 'falhou' : 'verificado',
-          codigo: error?.code ?? 0,
+          codigo: error ? (Number.isInteger(error.code) ? error.code : 1) : 0,
           stdout,
           stderr,
           erro: error?.message,

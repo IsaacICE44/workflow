@@ -110,7 +110,7 @@ export class EngineManager {
     this.child = null;
     this.current = null;
     if (!child) return;
-    if (child.exitCode === null && child.signalCode === null) {
+    if (child.pid !== undefined && child.exitCode === null && child.signalCode === null) {
       if (process.platform === 'win32') {
         // Encerra também processos filhos, caso o comando seja um wrapper (cmd, .bat, uv run).
         await new Promise(resolve => {

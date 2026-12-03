@@ -19,15 +19,14 @@ if (executable) {
   });
   let answer = (result.stdout ?? '').trim();
   if (result.status === 0 && answer) {
-    if (!onPath) {
-      const reply = JSON.parse(answer);
-      const command = reply.hookSpecificOutput?.updatedInput?.command;
-      if (command) {
-        const quoted = `"${bundled.replace(/\\/g, '/')}" `;
-        reply.hookSpecificOutput.updatedInput.command = command.replace(/(^|&&\s*|\|\|\s*|;\s*|\|\s*)rtk /g, `$1${quoted}`);
-        answer = JSON.stringify(reply);
-      }
+    let reply = null;
+    try { reply = JSON.parse(answer); } catch { answer = ''; }
+    const command = reply?.hookSpecificOutput?.updatedInput?.command;
+    if (!onPath && command) {
+      const quoted = `"${bundled.replace(/\\/g, '/')}" `;
+      reply.hookSpecificOutput.updatedInput.command = command.replace(/(^|&&\s*|\|\|\s*|;\s*|\|\s*)rtk /g, `$1${quoted}`);
+      answer = JSON.stringify(reply);
     }
-    console.log(answer);
+    if (answer) console.log(answer);
   }
 }

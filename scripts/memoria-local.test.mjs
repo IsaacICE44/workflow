@@ -31,6 +31,17 @@ test('a pasta de memória fica no projeto quando existe e na pasta do usuário n
   assert.equal(memoryRoot(project, { WORKFLOW_MEMORIA: project }), project);
 });
 
+test('uma subpasta usa a memória da raiz do projeto', async () => {
+  const repository = await mkdtemp(join(tmpdir(), 'repositorio-'));
+  const nested = join(repository, 'src', 'modulo');
+  await mkdir(join(repository, '.git'));
+  await mkdir(nested, { recursive: true });
+  assert.equal(memoryRoot(nested, {}), memoryRoot(repository, {}));
+
+  await mkdir(join(repository, '.workflow-memoria'));
+  assert.equal(memoryRoot(nested, {}), join(repository, '.workflow-memoria'));
+});
+
 test('uma nota gravada volta como contexto no pedido relacionado', async () => {
   const memory = join(await mkdtemp(join(tmpdir(), 'memoria-')), 'notas');
 
@@ -48,6 +59,10 @@ test('uma nota gravada volta como contexto no pedido relacionado', async () => {
   const context = JSON.parse(recalled.stdout).hookSpecificOutput;
   assert.equal(context.hookEventName, 'UserPromptSubmit');
   assert.match(context.additionalContext, /O login bloqueia após cinco tentativas\./);
+
+  const unrelated = run(recallHook, [], { memory, input: JSON.stringify({ prompt: 'como faço para atualizar o texto do botão de ajuda da página inicial' }) });
+  assert.equal(unrelated.status, 0, unrelated.stderr);
+  assert.equal(unrelated.stdout, '');
 
   const short = run(recallHook, [], { memory, input: JSON.stringify({ prompt: 'ok' }) });
   assert.equal(short.stdout, '');

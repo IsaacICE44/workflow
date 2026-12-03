@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.12.0](https://img.shields.io/badge/version-1.12.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.13.0](https://img.shields.io/badge/version-1.13.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -61,6 +61,14 @@ codex plugin add workflow@workflow
 ```
 
 In Codex the plugin provides the skills. The `workflow:*` subagents, automatic memory recall and Context Mode work only in Claude Code; in Codex the skill reads the agent profiles as text.
+
+**OpenCode, Copilot, Gemini, Qwen and Cursor**
+
+```sh
+node scripts/instalar.mjs
+```
+
+The installer places the 13 skills in the `skills` folder of each of these clients found on the machine, with plugin paths resolved. There the skills are named `workflow` and `workflow-<name>`. Run it again after updating the plugin, and use `--remover` to uninstall.
 
 Open a new session (or run `/reload-plugins` in Claude Code) and describe the expected result and how to verify it:
 

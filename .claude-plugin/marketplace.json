@@ -1,6 +1,6 @@
 {
   "name": "workflow",
-  "description": "Do pedido ao pronto, com prova: escolhe a rota certa para cada tarefa, roda as verificações do projeto antes de gastar modelo e só aprova com evidência. Para Claude Code e Codex, com revisão em modelos locais.",
+  "description": "Do pedido ao pronto, com prova: escolhe a rota certa para cada tarefa, roda as verificações do projeto antes de gastar modelo e só aprova com evidência. Para Claude Code, Codex e outras IAs com suporte a skills, com revisão em modelos locais.",
   "owner": {
     "name": "Isaac"
   },
@@ -8,7 +8,7 @@
     {
       "name": "workflow",
       "source": "./",
-      "description": "Do pedido ao pronto, com prova: escolhe a rota certa para cada tarefa, roda as verificações do projeto antes de gastar modelo e só aprova com evidência. Para Claude Code e Codex, com revisão em modelos locais."
+      "description": "Do pedido ao pronto, com prova: escolhe a rota certa para cada tarefa, roda as verificações do projeto antes de gastar modelo e só aprova com evidência. Para Claude Code, Codex e outras IAs com suporte a skills, com revisão em modelos locais."
     }
   ]
 }

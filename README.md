@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.12.0](https://img.shields.io/badge/vers%C3%A3o-1.12.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.13.0](https://img.shields.io/badge/vers%C3%A3o-1.13.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -54,6 +54,14 @@ codex plugin add workflow@workflow
 
 > [!NOTE]
 > No Codex, o plugin entrega as skills. Os subagentes `workflow:*`, a memória automática e o Context Mode valem só no Claude Code. No Codex, a skill usa os perfis de agente como texto.
+
+**OpenCode, Copilot, Gemini, Qwen e Cursor**
+
+```sh
+node scripts/instalar.mjs
+```
+
+O instalador coloca as 13 skills na pasta `skills` de cada uma dessas IAs que existir na máquina, com os caminhos do plugin já resolvidos. Nelas as skills se chamam `workflow` e `workflow-<nome>`. Rode de novo depois de atualizar o plugin e use `--remover` para desinstalar. A rota e a memória ficam disponíveis pelo comando `node hooks/lembrar.mjs "<pedido>"`, que a skill manda executar no início da tarefa.
 
 Abra uma nova sessão e diga o que você quer e como conferir:
 
@@ -210,7 +218,7 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 | `library/` | Material consultado sob demanda |
 
 ```sh
-node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs scripts/rotas.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs scripts/rotas.test.mjs scripts/instalar.test.mjs
 python -m unittest discover -s scripts
 ```
 

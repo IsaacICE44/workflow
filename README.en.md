@@ -1,22 +1,18 @@
 <div align="center">
 
-# Workflow
+<img src="docs/assets/banner.en.svg" alt="Workflow. From request to done, with proof." width="100%">
 
-**From request to "done", with proof.**
-
-A plugin for Claude Code and Codex that picks the right path for each task,<br>
-runs your project's checks before spending model tokens<br>
-and only approves a delivery backed by evidence.
+<br>
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-informational.svg)](.claude-plugin/plugin.json)
+[![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [What is included](#what-is-included) · [Português](README.md)
+**[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
 </div>
 
----
+<br>
 
 Coding assistants often say they are done without showing proof. Workflow sits between the request and "done": you describe the expected result, it picks the right skill, agent or command, runs the project's checks and only then asks for a review.
 
@@ -26,16 +22,9 @@ The agent instructions, the CLI messages and the detailed documentation are writ
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Your request] --> B[Route picked<br>by the skill]
-    B --> C[Execution]
-    C --> D{Project<br>checks}
-    D -->|Failed| C
-    D -->|Passed| E[One review<br>of the changes]
-    E -->|Returns with evidence| C
-    E -->|Approves| F[Delivery with<br>evidence]
-```
+<div align="center">
+<img src="docs/assets/fluxo.en.svg" alt="Flow: request, route, execution, checks, single review and delivery with proof" width="100%">
+</div>
 
 1. **You describe the result.** You do not need to know the commands: the skill has a route table and tells you in one line which route it picked.
 2. **Checks run first.** Tests, lint, build and the commands your project declares use no model. A failure goes straight back to be fixed.

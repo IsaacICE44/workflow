@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.11.1](https://img.shields.io/badge/version-1.11.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.12.0](https://img.shields.io/badge/version-1.12.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -60,6 +60,8 @@ codex plugin marketplace add .
 codex plugin add workflow@workflow
 ```
 
+In Codex the plugin provides the skills. The `workflow:*` subagents, automatic memory recall and Context Mode work only in Claude Code; in Codex the skill reads the agent profiles as text.
+
 Open a new session (or run `/reload-plugins` in Claude Code) and describe the expected result and how to verify it:
 
 ```text
@@ -102,7 +104,7 @@ More review costs more tokens. In Claude Code and Codex, each reviewer is a suba
 node scripts/consumo.mjs
 ```
 
-For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estimates the text sent in each mode. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 17,239 tokens for 13 verdicts (20.5% more).
+For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estimates the text sent in each mode. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 18,195 tokens for 13 verdicts (27.2% more).
 
 ## License
 

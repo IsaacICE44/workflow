@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.11.1](https://img.shields.io/badge/vers%C3%A3o-1.11.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.12.0](https://img.shields.io/badge/vers%C3%A3o-1.12.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -51,6 +51,9 @@ cd workflow
 codex plugin marketplace add .
 codex plugin add workflow@workflow
 ```
+
+> [!NOTE]
+> No Codex, o plugin entrega as skills. Os subagentes `workflow:*`, a memória automática e o Context Mode valem só no Claude Code. No Codex, a skill usa os perfis de agente como texto.
 
 Abra uma nova sessão e diga o que você quer e como conferir:
 
@@ -162,10 +165,10 @@ Para a CLI local, o [benchmark reproduzível](docs/benchmark-tokens.md) estima o
 | --- | ---: | ---: |
 | Manual com skills separadas | 14.306 | 2 |
 | Workflow seletivo | 25.289 | 3 |
-| Workflow em cadeia, com consulta sob demanda em todos os papéis | 17.239 | 13 |
+| Workflow em cadeia, com consulta sob demanda em todos os papéis | 18.195 | 13 |
 | Workflow com revisão cruzada | 134.587 | 288 |
 
-A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse cenário e mantém os 12 níveis de revisão. Em modelos locais, esse custo é tempo de máquina.
+A cadeia com consulta sob demanda usa 27,2% mais tokens que o fluxo manual nesse cenário e mantém os 12 níveis de revisão. Em modelos locais, esse custo é tempo de máquina.
 
 </details>
 
@@ -177,7 +180,7 @@ A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse
 | 🤖 | [Agentes](agents) | 142 agentes próprios: 33 carregados (21 executores e revisores especializados e 12 críticos) e [109 especialistas sob demanda](library/agentes/CATALOGO.md), que só ocupam contexto quando usados. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
-| 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode e RTK ligados pelo próprio plugin; Watch e Headroom sob demanda. Os executáveis de RTK e Headroom têm alvo Windows x64. |
+| 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode ligado pelo próprio plugin e Watch sob demanda. O RTK é usado quando está instalado na máquina. |
 | 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com busca local. As notas relacionadas chegam a cada pedido, sem comando. |
 | 📊 | [Medidor de consumo](scripts/consumo.mjs) | Consumo real de tokens por tipo de agente. |
 

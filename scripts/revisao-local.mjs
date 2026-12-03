@@ -505,7 +505,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
           nivel: level + 1, devolucao_anterior: turn > 1 ? history.at(-1)?.parecer : undefined,
           fontes: [...sourceIndex, ...(history.length ? [['historico', 'Pareceres anteriores']] : [])] };
         const model = models[critic.model];
-        const system = scope + '\n' + correction
+        const system = 'Sua especialidade neste nivel: ' + critic.specialty + '\n' + scope + '\n' + correction
           + ' Se precisar consultar uma fonte, retorne apenas {"consultar":"ID da fonte"}.';
         const imageCost = imagesFor(critic).length * model.tokens_por_imagem;
         const output = Math.min(640, Math.floor(model.contexto / 4));

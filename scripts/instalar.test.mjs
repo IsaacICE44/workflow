@@ -17,9 +17,10 @@ async function fakeHome(...clients) {
 }
 
 test('instala as skills só nas IAs presentes, com os caminhos do plugin resolvidos', async () => {
-  const home = await fakeHome('.cursor', '.qwen');
+  const home = await fakeHome('.cursor', '.qwen', '.config/goose');
   const report = install({ home });
-  assert.equal(report.length, 2);
+  assert.equal(report.length, 3);
+  assert.ok(existsSync(join(home, '.config', 'goose', 'skills', 'workflow', 'SKILL.md')));
   assert.ok(!existsSync(join(home, '.gemini')));
 
   const names = await readdir(join(home, '.cursor', 'skills'));

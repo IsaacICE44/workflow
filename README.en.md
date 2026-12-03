@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.13.0](https://img.shields.io/badge/version-1.13.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.13.1](https://img.shields.io/badge/version-1.13.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -60,9 +60,9 @@ codex plugin marketplace add .
 codex plugin add workflow@workflow
 ```
 
-In Codex the plugin provides the skills. The `workflow:*` subagents, automatic memory recall and Context Mode work only in Claude Code; in Codex the skill reads the agent profiles as text.
+In Codex the plugin provides the skills. The `workflow:*` subagents, and automatic memory recall work only in Claude Code; in Codex the skill reads the agent profiles as text.
 
-**OpenCode, Copilot, Gemini, Qwen and Cursor**
+**Other AIs: OpenCode, Copilot, Gemini, Antigravity, Qwen, Cursor, Windsurf, Continue, Kiro, Trae, Roo, Goose, Factory and Augment**
 
 ```sh
 node scripts/instalar.mjs

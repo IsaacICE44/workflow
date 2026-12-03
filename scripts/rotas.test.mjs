@@ -23,6 +23,7 @@ test('o pedido recebe a rota certa sem comando', async () => {
   assert.match(await suggest('o login está dando erro quando o e-mail tem maiúsculas'), /workflow:systematic-debugging/);
   assert.match(await suggest('quero um relatório a partir da planilha de vendas'), /workflow:analista-de-dados/);
   assert.match(await suggest('precisamos atualizar a documentação da API'), /workflow:documentador/);
+  assert.match(await suggest('reveja tudo o que foi feito no projeto'), /workflow:code-reviewer/);
   assert.match(await suggest('o personagem do jogo atravessa a parede no Unreal'), /roteador de jogos/);
 });
 

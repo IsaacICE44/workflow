@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.13.0](https://img.shields.io/badge/vers%C3%A3o-1.13.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.13.1](https://img.shields.io/badge/vers%C3%A3o-1.13.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -53,9 +53,9 @@ codex plugin add workflow@workflow
 ```
 
 > [!NOTE]
-> No Codex, o plugin entrega as skills. Os subagentes `workflow:*`, a memória automática e o Context Mode valem só no Claude Code. No Codex, a skill usa os perfis de agente como texto.
+> No Codex, o plugin entrega as skills. Os subagentes `workflow:*`, e a memória automática valem só no Claude Code. No Codex, a skill usa os perfis de agente como texto.
 
-**OpenCode, Copilot, Gemini, Qwen e Cursor**
+**Outras IAs: OpenCode, Copilot, Gemini, Antigravity, Qwen, Cursor, Windsurf, Continue, Kiro, Trae, Roo, Goose, Factory e Augment**
 
 ```sh
 node scripts/instalar.mjs
@@ -188,7 +188,7 @@ A cadeia com consulta sob demanda usa 27,2% mais tokens que o fluxo manual nesse
 | 🤖 | [Agentes](agents) | 142 agentes próprios: 33 carregados (21 executores e revisores especializados e 12 críticos) e [109 especialistas sob demanda](library/agentes/CATALOGO.md), que só ocupam contexto quando usados. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
-| 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode ligado pelo próprio plugin e Watch sob demanda. O RTK é usado quando está instalado na máquina. |
+| 🛠️ | [Ferramentas](library/tools/README.md) | Watch sob demanda. O RTK e o Context Mode são usados quando estão instalados na máquina. |
 | 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com busca local. As notas relacionadas chegam a cada pedido, sem comando. |
 | 📊 | [Medidor de consumo](scripts/consumo.mjs) | Consumo real de tokens por tipo de agente. |
 

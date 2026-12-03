@@ -17,6 +17,15 @@ const CLIENTS = {
   Gemini: ['.gemini'],
   Qwen: ['.qwen'],
   Cursor: ['.cursor'],
+  Antigravity: ['.gemini', 'antigravity'],
+  Windsurf: ['.windsurf'],
+  Continue: ['.continue'],
+  Kiro: ['.kiro'],
+  Trae: ['.trae'],
+  Roo: ['.roo'],
+  Goose: ['.config', 'goose'],
+  Factory: ['.factory'],
+  Augment: ['.augment'],
 };
 
 export const targetName = skill => (skill === MAIN ? MAIN : `${MAIN}-${skill}`);

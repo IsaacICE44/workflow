@@ -8,7 +8,7 @@
     { "padrao": "\\b(e2e|ponta a ponta|playwright|cypress)\\b", "rota": "agente workflow:testador-e2e" },
     { "padrao": "\\b(seguranca|vulnerabilidades?|injecao|xss|csrf|autenticacao|autorizacao)\\b", "rota": "agente workflow:revisor-seguranca" },
     { "padrao": "\\b(banco de dados|sql|migracao|migracoes|migrations?|consulta lenta|postgres\\w*|mysql|sqlite)\\b", "rota": "agente workflow:revisor-banco-de-dados" },
-    { "padrao": "\\b(revisar|revise|revisao|review|linha a linha|avaliar o codigo)\\b", "rota": "seção Revisão da skill workflow:workflow, com workflow:code-reviewer para código ou workflow:delivery-reviewer para outros artefatos" },
+    { "padrao": "\\b(revisar|revise|reveja|rever|revisao|review|auditar|auditoria|linha a linha|avaliar o codigo)\\b", "rota": "seção Revisão da skill workflow:workflow, com workflow:code-reviewer para código ou workflow:delivery-reviewer para outros artefatos" },
     { "padrao": "\\b(codigo morto|limpar o codigo|refatorar|refatoracao|simplificar|duplicacao|dependencias? sem uso)\\b", "rota": "agente workflow:limpador-de-codigo" },
     { "padrao": "\\b(documentacao|documentar|readme|changelog|notas de versao|tutorial)\\b", "rota": "agente workflow:documentador" },
     { "padrao": "\\b(pesquisar|pesquise|pesquisa|comparar|comparativo|levantamento)\\b", "rota": "agente workflow:pesquisador" },

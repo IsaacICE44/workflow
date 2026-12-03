@@ -1,20 +1,55 @@
+<div align="center">
+
 # Workflow
 
-**Chained review for Claude Code and Codex: 12 executor and critic pairs that only approve a delivery backed by evidence, and that also run on local models.**
+**From request to "done", with proof.**
 
-[Português](README.md)
+A plugin for Claude Code and Codex that picks the right path for each task,<br>
+runs your project's checks before spending model tokens<br>
+and only approves a delivery backed by evidence.
 
-Coding assistants often say they are done without showing proof. Workflow puts a review team between the request and "done": your project's verification commands run before any model is called, a failed check blocks approval, and every verdict records the exact version it reviewed.
+[![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-informational.svg)](.claude-plugin/plugin.json)
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [What is included](#what-is-included) · [Português](README.md)
+
+</div>
+
+---
+
+Coding assistants often say they are done without showing proof. Workflow sits between the request and "done": you describe the expected result, it picks the right skill, agent or command, runs the project's checks and only then asks for a review.
+
+It works for software, games and work without code, such as a report, a piece of research or a data analysis.
 
 The agent instructions, the CLI messages and the detailed documentation are written in Brazilian Portuguese.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Your request] --> B[Route picked<br>by the skill]
+    B --> C[Execution]
+    C --> D{Project<br>checks}
+    D -->|Failed| C
+    D -->|Passed| E[One review<br>of the changes]
+    E -->|Returns with evidence| C
+    E -->|Approves| F[Delivery with<br>evidence]
+```
+
+1. **You describe the result.** You do not need to know the commands: the skill has a route table and tells you in one line which route it picked.
+2. **Checks run first.** Tests, lint, build and the commands your project declares use no model. A failure goes straight back to be fixed.
+3. **One review, of what changed.** A reviewer reads the changes and reports only what it can back with evidence.
+4. **A chain of critics when you ask for it.** For deliveries that need more rigor, specialized critics review in order, with the delivery critic last.
 
 ## What it solves
 
 | Problem | How Workflow handles it |
 | --- | --- |
-| The model claims success without evidence | Profile checks run your project's commands and compare recorded measurements. A failed check blocks approval before any model call. |
-| A single review misses defects | Twelve critics review in order, each one the full version. A critic that approves then helps with the fixes requested by the next level. |
-| Paid models are expensive, or the code cannot leave the machine | The same team runs on `llama-server` with GGUF weights. With little VRAM, Workflow loads one model at a time. |
+| The model claims success without evidence | Checks run your project's commands and compare recorded measurements. A failed check blocks approval before any model call. |
+| You do not know which skill or command to use | The route table maps each situation to the right skill, agent or script, and a notice at session start reminds the assistant to load it. |
+| Review spends too many tokens | The default is a single review of the changes. The chain of critics runs only on request, and a script measures real use per agent. |
+| The code cannot leave the machine | The review team also runs on `llama-server` with GGUF weights. With little VRAM, Workflow loads one model at a time. |
 | Context is lost between runs | Per-project memory keeps decisions, findings and open items in Markdown and returns up to four relevant lines per query. |
 | Generic skills do not know your engine | The game router picks instructions by engine and task, including Unreal and the Blender → Unreal pipeline. |
 
@@ -27,8 +62,6 @@ claude plugin marketplace add IsaacICE44/workflow
 claude plugin install workflow@workflow --scope user
 ```
 
-Open a new session or run `/reload-plugins`, then call `/workflow:workflow` with the expected result and how to verify it.
-
 **Codex**
 
 ```sh
@@ -38,7 +71,23 @@ codex plugin marketplace add .
 codex plugin add workflow@workflow
 ```
 
-**Local review CLI** (cloned repository, Node.js 20+, `llama-server` instances)
+Open a new session (or run `/reload-plugins` in Claude Code) and describe the expected result and how to verify it:
+
+```text
+/workflow:workflow Fix the login that fails with an uppercase e-mail. The authentication tests must pass.
+```
+
+## Three levels of review
+
+| Level | When it runs | What it does |
+| --- | --- | --- |
+| Project checks | Always, before any verdict | Runs tests, lint, build and the declared commands. Uses no model. |
+| Single review | By default | One reviewer reads the changes and reports problems with evidence. |
+| Chain of critics | When you ask for it | The paired critic of each executor that changed something, then the delivery critic. Ask for the full chain to use every level. |
+
+## Local review CLI
+
+Requires the cloned repository, Node.js 20+ and `llama-server` instances. It uses the 12 executor and critic pairs.
 
 ```sh
 node scripts/revisao-local.mjs --listar
@@ -49,17 +98,22 @@ Local models return change proposals; you apply them to the project. See [local 
 
 ## What is included
 
-- 24 [agents](agents): 12 executors and 12 critics, with short instructions that fit local model contexts.
-- The main `workflow` skill and [12 development skills](third-party/superpowers/README.md).
+- The main [`workflow` skill](skills/workflow/SKILL.md), with the route table, and [12 development skills](third-party/superpowers/README.md).
+- 24 [agents](agents): 12 executors and 12 critics.
 - An [on-demand library](library/ecc/CATALOG.md) indexing 314 skills.
 - [Game development skills](library/gamedev/README.md): 79 skills, a router and six Unreal skills.
 - [Per-project memory](skills/workflow/references/memoria-e-mapeamento.md): Markdown notes with a rebuildable SQLite FTS5 index (Python 3.10+).
+- A [usage meter](scripts/consumo.mjs) that shows real token use per agent type from Claude Code transcripts.
 
 ## Token cost
 
-More review costs more tokens, and the [reproducible benchmark](docs/benchmark-tokens.md) shows how much. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 17,239 tokens for 13 verdicts (20.5% more).
+More review costs more tokens. In Claude Code and Codex, each reviewer is a subagent with its own startup and file-reading cost, so the default is a single review after the project's checks. To see real use on your machine:
 
-In Claude Code and Codex, each reviewer is a subagent with its own startup and file-reading cost, which the benchmark does not measure. The skill therefore runs the project's checks first and asks for a single review of the changes by default. The chain runs when you ask for it: the paired critic of each executor that changed something, then the delivery critic. Ask for the full chain to use every level.
+```sh
+node scripts/consumo.mjs
+```
+
+For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estimates the text sent in each mode. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 17,239 tokens for 13 verdicts (20.5% more).
 
 ## License
 

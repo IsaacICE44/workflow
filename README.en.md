@@ -88,7 +88,7 @@ Local models return change proposals; you apply them to the project. See [local 
 ## What is included
 
 - The main [`workflow` skill](skills/workflow/SKILL.md), with the route table, and [12 development skills](third-party/superpowers/README.md).
-- 32 [agents](agents) written for Workflow: 20 executors and specialized reviewers (security, database, language, documentation, research and data) and 12 critics.
+- 142 agents written for Workflow: 33 [loaded agents](agents) (21 executors and specialized reviewers, 12 critics) and [109 on-demand specialists](library/agentes/CATALOGO.md) that only use context when called.
 - An [on-demand library](library/ecc/CATALOG.md) indexing 314 skills.
 - [Game development skills](library/gamedev/README.md): 79 skills, a router and six Unreal skills.
 - [Per-project memory](skills/workflow/references/memoria-e-mapeamento.md): Markdown notes with a rebuildable SQLite FTS5 index (Python 3.10+).

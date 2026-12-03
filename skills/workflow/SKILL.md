@@ -26,6 +26,7 @@ Escolha a rota pela situação e diga à pessoa, em uma linha, qual escolheu. Ca
 | Testar fluxos de ponta a ponta | `workflow:testador-e2e` |
 | Pesquisa com fontes | `workflow:pesquisador` |
 | Pergunta respondida com dados | `workflow:analista-de-dados` |
+| Especialidade sem agente próprio, como uma linguagem, uma engine, infraestrutura, IA, produto ou texto | [catálogo de especialistas](../../library/agentes/CATALOGO.md) e `workflow:especialista` |
 | Parecer recebido de um revisor | `workflow:receiving-code-review` |
 | Antes de dizer que terminou | `workflow:verification-before-completion` |
 | Prática de uma stack ou área, como web, dados, design, texto, pesquisa ou operação | [catálogo por etapa](references/capacidades.md) e busca no [índice da biblioteca](../../library/ecc/CATALOG.md) |
@@ -90,6 +91,8 @@ No Claude Code, escolha os agentes incorporados de acordo com o trabalho:
 - `workflow:revisor-de-stack` para as práticas da linguagem ou do framework. Envie no pedido o caminho da skill da stack encontrada no índice da biblioteca.
 - `workflow:limpador-de-codigo`, `workflow:documentador` e `workflow:testador-e2e` para limpeza, documentação e testes de ponta a ponta.
 - `workflow:pesquisador` e `workflow:analista-de-dados` para pesquisa com fontes e análise de dados, também em trabalhos sem código.
+
+- `workflow:especialista` para as demais especialidades. Procure o perfil por palavra-chave no [catálogo de especialistas](../../library/agentes/CATALOGO.md), sem abrir o catálogo inteiro, e envie no pedido o caminho absoluto do perfil escolhido. São 109 perfis, que só ocupam contexto quando usados.
 
 Esses revisores especializados substituem a revisão padrão quando a alteração é da especialidade deles. Não some um revisor especializado à revisão padrão sem pedido.
 

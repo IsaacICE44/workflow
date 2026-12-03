@@ -174,7 +174,7 @@ A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse
 | | Componente | Conteúdo |
 | :-: | --- | --- |
 | 🧩 | [Skills](skills) | A skill principal `workflow`, com a tabela de rotas, e [12 skills de desenvolvimento](third-party/superpowers/README.md). |
-| 🤖 | [Agentes](agents) | 32 agentes próprios: 20 executores e revisores especializados, como segurança, banco de dados, linguagem, documentação, pesquisa e dados, e 12 críticos. |
+| 🤖 | [Agentes](agents) | 142 agentes próprios: 33 carregados (21 executores e revisores especializados e 12 críticos) e [109 especialistas sob demanda](library/agentes/CATALOGO.md), que só ocupam contexto quando usados. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
 | 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode e RTK ligados pelo próprio plugin; Watch e Headroom sob demanda. Os executáveis de RTK e Headroom têm alvo Windows x64. |
@@ -207,7 +207,7 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 | `library/` | Material consultado sob demanda |
 
 ```sh
-node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs
 python -m unittest discover -s scripts
 ```
 

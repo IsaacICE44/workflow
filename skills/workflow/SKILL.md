@@ -22,7 +22,7 @@ Escolha a rota pela situação e diga à pessoa, em uma linha, qual escolheu. Ca
 | Revisar uma entrega | seção Revisão, com `workflow:code-reviewer` ou `workflow:delivery-reviewer` |
 | Parecer recebido de um revisor | `workflow:receiving-code-review` |
 | Antes de dizer que terminou | `workflow:verification-before-completion` |
-| Prática de uma stack ou área, como web, dados, design, texto, pesquisa ou operação | busca no [índice da biblioteca](../../library/ecc/CATALOG.md) |
+| Prática de uma stack ou área, como web, dados, design, texto, pesquisa ou operação | [catálogo por etapa](references/capacidades.md) e busca no [índice da biblioteca](../../library/ecc/CATALOG.md) |
 | Jogo ou asset 3D | [roteador de jogos](../../library/gamedev/router/SKILL.md) |
 | Decisão anterior do projeto | [roteiro de memória](references/memoria-e-mapeamento.md) |
 | Consumo de tokens por agente | `node scripts/consumo.mjs` na pasta do plugin |

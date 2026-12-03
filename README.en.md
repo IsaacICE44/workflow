@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.9.0](https://img.shields.io/badge/version-1.9.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.10.0](https://img.shields.io/badge/version-1.10.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 

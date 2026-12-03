@@ -11,6 +11,18 @@ python scripts/memoria.py --root .workflow-memoria buscar "stamina esquiva"
 
 Antes de trabalhar, pesquise decisões relacionadas à tarefa. Abra as notas relevantes com `ler`. A busca devolve até quatro linhas com título, resumo e caminho. Ela ignora acentos, aceita prefixos de quatro letras ou mais e omite notas que só coincidem em palavras comuns. Use `--relevancia 0` para listar também essas notas e `--` antes de uma consulta que comece com hífen. Os assuntos aparecem antes dos registros de resposta em `resultados/`. A CLI de revisão anexa os resumos encontrados e, ao concluir, registra o estado e o caminho do relatório. Use `registrar` para gravar decisões explícitas, descobertas e pendências com uma referência à evidência. Guarde o vault no projeto ou em um diretório de trabalho escolhido pelo usuário.
 
+## Memória automática no Claude Code
+
+O plugin consulta a memória a cada pedido e inclui até três notas relacionadas, com título, resumo e caminho. A pasta é `.workflow-memoria` no projeto, quando ela existe. Nos demais casos, o plugin usa uma pasta por projeto em `~/.workflow-memoria`. Defina `WORKFLOW_MEMORIA` para apontar outra pasta. Sem Python 3.10 ou superior, a consulta é ignorada.
+
+Grave uma nota a partir da pasta do projeto:
+
+```sh
+node <pasta do plugin>/scripts/nota.mjs decisoes "Limite de tentativas do login" "O login bloqueia após cinco tentativas." "Decidido com o time em 02/12."
+```
+
+As categorias são `decisoes`, `descobertas`, `pendencias` e `resultados`. Uma nota com o mesmo título substitui a anterior. O agente grava quando uma decisão, descoberta ou pendência vale para sessões futuras. O plugin não captura a conversa inteira.
+
 ## Mapeamento entre documentos e código
 
 O mapa próprio do Workflow ainda está pendente. Sua função será ligar requisitos do GDD, notas, arquivos e símbolos, com a fonte de cada relação. Identifique quais relações foram extraídas das fontes e quais foram inferidas. Consulte um grafo externo quando o projeto já o disponibilizar.

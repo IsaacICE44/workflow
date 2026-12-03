@@ -1,6 +1,8 @@
-# Ferramentas sob demanda
+# Ferramentas incluídas
 
-Use as ferramentas quando reduzirem o tamanho das saídas ou forem necessárias à tarefa. Em uma conversa comum, o Workflow não inicia servidores MCP nem muda o proxy.
+No Claude Code, o Workflow liga duas ferramentas por conta própria. O servidor Context Mode incluído sobe com o plugin e requer Node.js 24.15 ou superior. Um hook passa os comandos de terminal pelo RTK: usa o RTK já instalado e, no Windows x64, o executável incluído quando não há outro. Watch e Headroom continuam sob demanda. O Workflow não muda o proxy.
+
+Se você também tem o plugin Context Mode instalado à parte, desative um dos dois para não manter dois servidores iguais.
 
 | Componente incluído | Quando usar | Como usar |
 | --- | --- | --- |

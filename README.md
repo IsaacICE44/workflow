@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.9.0](https://img.shields.io/badge/vers%C3%A3o-1.9.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.10.0](https://img.shields.io/badge/vers%C3%A3o-1.10.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -174,8 +174,8 @@ A cadeia com consulta sob demanda usa 20,5% mais tokens que o fluxo manual nesse
 | 🤖 | [Agentes](agents) | 24 agentes: 12 executores e 12 críticos. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
-| 🛠️ | [Ferramentas](library/tools/README.md) | Watch, Context Mode, RTK e Headroom. Os executáveis de RTK e Headroom têm alvo Windows x64. |
-| 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com índice SQLite FTS5 reconstruível. |
+| 🛠️ | [Ferramentas](library/tools/README.md) | Context Mode e RTK ligados pelo próprio plugin; Watch e Headroom sob demanda. Os executáveis de RTK e Headroom têm alvo Windows x64. |
+| 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com busca local. As notas relacionadas chegam a cada pedido, sem comando. |
 | 📊 | [Medidor de consumo](scripts/consumo.mjs) | Consumo real de tokens por tipo de agente. |
 
 <details>
@@ -199,12 +199,12 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 | --- | --- |
 | `skills/workflow/` | Instruções usadas pelos agentes |
 | `agents/` e `config/equipe.json` | Agentes e equipe de revisão local |
-| `hooks/` | Aviso de início de sessão |
+| `hooks/` | Início de sessão, memória a cada pedido e RTK nos comandos de terminal |
 | `scripts/` | CLI, gerenciamento dos modelos, memória e medidor de consumo |
 | `library/` | Material consultado sob demanda |
 
 ```sh
-node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs
 python -m unittest discover -s scripts
 ```
 

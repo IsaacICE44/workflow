@@ -504,7 +504,7 @@ test('cadeia repassa a mesma versao e converte o critico anterior em operador', 
     const memory = join(dir, 'memoria');
     await mkdir(join(memory, 'decisoes'), { recursive: true });
     await writeFile(join(memory, 'decisoes', 'projeto.md'), '# Projeto\n\nPreserve o contrato publico.\n');
-    await run(process.execPath, [script, brief, output, '2', '--cadeia', '--config', config, '--perfil', profile, '--memoria', memory, '--referencia', reference]);
+    await run(process.execPath, [script, brief, output, '2', '--cadeia-completa', '--config', config, '--perfil', profile, '--memoria', memory, '--referencia', reference]);
     const report = JSON.parse(await readFile(output, 'utf8'));
     const [first, returned, revised, next] = report.cadeia;
     assert.equal(report.cadeia.length, 13);
@@ -554,5 +554,44 @@ test('cadeia barra tres defeitos medidos sem gastar tokens de modelo', async () 
     assert.match(report.status, new RegExp(id + '$'));
     assert.deepEqual(report.consumo, []);
     assert.deepEqual(report.verificacoes.filter(item => item.estado === 'falhou').map(item => item.criterio), [id]);
+  }
+});
+
+test('cadeia com perfil usa só os críticos do perfil, o par de cada executor e o de entrega por último', async () => {
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { response_format } = JSON.parse(body);
+    const content = response_format
+      ? JSON.stringify({ status: 'approve', criterio: 'simplicidade', evidence: 'Trecho revisado.', suggestion: '', executor: 'planner' })
+      : 'proposta inicial';
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const dir = await tempDir();
+    const config = join(dir, 'local.json');
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    const model = { url: 'http://127.0.0.1:' + server.address().port, contexto: 8192 };
+    await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+    await writeFile(brief, 'Simplificar o projeto.');
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'simplicidade', descricao: 'Eliminar excesso', executor: 'planner', critico: 'critico-arquitetura' },
+    ] }));
+    const chain = async (flag, name) => {
+      const output = join(dir, name);
+      await run(process.execPath, [script, brief, output, '2', flag, '--config', config, '--perfil', profile]);
+      return JSON.parse(await readFile(output, 'utf8'));
+    };
+    const selective = await chain('--cadeia', 'seletiva.json');
+    assert.deepEqual(selective.cadeia.map(item => item.critico), ['critico-planejamento', 'critico-arquitetura', 'critico-entrega']);
+    assert.deepEqual(selective.equipe.criticos.map(agent => agent.name), ['critico-planejamento', 'critico-arquitetura', 'critico-entrega']);
+    assert.equal(selective.status, 'aprovado pelos críticos');
+    const full = await chain('--cadeia-completa', 'completa.json');
+    assert.equal(full.cadeia.length, 12);
+    assert.equal(full.cadeia.at(-1).critico, 'critico-entrega');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
   }
 });

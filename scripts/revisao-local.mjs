@@ -11,7 +11,7 @@ const USAGE = [
   '  node scripts/revisao-local.mjs --listar [--config local.json] [--incluir ecc:*] [--json]',
   '  node scripts/revisao-local.mjs --instalados [--json]',
   '  node scripts/revisao-local.mjs pedido.txt relatorio.json [rodadas] [--config local.json]',
-  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia] [--referencia arquivo.md] [--memoria pasta]',
+  '      [--incluir ecc:security-reviewer,ecc:go-reviewer] [--imagem render.png] [--perfil perfil.json] [--cadeia | --cadeia-completa] [--referencia arquivo.md] [--memoria pasta]',
 ].join('\n');
 
 const NOT_APPLICABLE = /^\s*\**\s*NAO_SE_APLICA\s*\**\s*:?\s*/i;
@@ -81,6 +81,7 @@ function parseArgs(argv) {
     else if (arg === '--config') options.config = value();
     else if (arg === '--memoria') options.memory = value();
     else if (arg === '--cadeia') options.chain = true;
+    else if (arg === '--cadeia-completa') options.chain = options.fullChain = true;
     else if (arg === '--perfil') options.profile = value();
     else if (arg === '--referencia') options.references.push(value());
     else if (arg === '--imagem') options.images.push(value());
@@ -735,7 +736,11 @@ async function main() {
   const profile = options.profile && await loadProfile(options.profile, catalog);
   const selected = profile?.catalog ?? catalog;
   if (options.chain) {
-    const configured = catalog.critics;
+    const named = new Set(selected.critics.map(agent => agent.name));
+    const worked = new Set(selected.executors.map(agent => agent.name));
+    const configured = profile && !options.fullChain
+      ? catalog.critics.filter(agent => named.has(agent.name) || worked.has(agent.pair) || agent.name === 'critico-entrega')
+      : catalog.critics;
     selected.critics = [
       ...configured.filter(agent => agent.name !== 'critico-entrega'),
       ...configured.filter(agent => agent.name === 'critico-entrega'),

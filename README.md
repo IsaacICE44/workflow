@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.13.1](https://img.shields.io/badge/vers%C3%A3o-1.13.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.14.0](https://img.shields.io/badge/vers%C3%A3o-1.14.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -173,10 +173,11 @@ Para a CLI local, o [benchmark reproduzível](docs/benchmark-tokens.md) estima o
 | --- | ---: | ---: |
 | Manual com skills separadas | 14.306 | 2 |
 | Workflow seletivo | 25.289 | 3 |
-| Workflow em cadeia, com consulta sob demanda em todos os papéis | 18.195 | 13 |
+| Workflow em cadeia, com os críticos do perfil e consulta sob demanda | 13.114 | 6 |
+| Workflow em cadeia completa, com consulta sob demanda | 18.195 | 13 |
 | Workflow com revisão cruzada | 134.587 | 288 |
 
-A cadeia com consulta sob demanda usa 27,2% mais tokens que o fluxo manual nesse cenário e mantém os 12 níveis de revisão. Em modelos locais, esse custo é tempo de máquina.
+Com `--perfil`, a cadeia usa só os críticos envolvidos no pedido e fica 8,3% abaixo do fluxo manual nesse cenário. A cadeia completa (`--cadeia-completa`) mantém os 12 níveis de revisão e usa 27,2% mais tokens que o fluxo manual. Em modelos locais, esse custo é tempo de máquina.
 
 </details>
 

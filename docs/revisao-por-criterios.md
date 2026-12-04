@@ -51,7 +51,7 @@ Para validar uma medição já gravada, declare `evidencia` no critério, com ar
 
 ## Revisão em cadeia
 
-Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com o crítico de entrega por último. Cada nível revisa o pacote completo com rigor crescente, incluindo código excedente. Os críticos anteriores colaboram como operadores quando há correções. O relatório registra a versão recebida, o parecer e as propostas dos operadores.
+Use `--cadeia` na CLI de revisão local para aplicar os críticos em ordem, com o crítico de entrega por último. Com `--perfil`, entram só os críticos citados no perfil e o crítico par de cada executor selecionado; `--cadeia-completa` usa todos os níveis. Cada nível revisa o pacote completo com rigor crescente, incluindo código excedente. Os críticos anteriores colaboram como operadores quando há correções. O relatório registra a versão recebida, o parecer e as propostas dos operadores.
 
 ```powershell
 node scripts/revisao-local.mjs pedido.txt relatorio.json 3 --cadeia --config local.json --perfil perfil.json

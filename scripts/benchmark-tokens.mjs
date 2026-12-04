@@ -109,11 +109,13 @@ try {
     for (const [mode,opts] of [
       ['cruzada',[]], ['seletiva',['--perfil',profile]], ['cadeia',['--cadeia','--perfil',profile]],
       ['cadeia-contexto',['--cadeia','--perfil',profile,...references.flatMap(path => ['--referencia', path])]],
+      ['completa/cadeia',['--cadeia-completa','--perfil',profile]],
+      ['completa/cadeia-contexto',['--cadeia-completa','--perfil',profile,...references.flatMap(path => ['--referencia', path])]],
     ]) {
       sample = (revision ? 'correcao/' : 'direta/')+mode;
       captures[sample]={calls:[]};
-      const output=join(dir,sample.replace('/','-')+'.json');
-      await run(process.execPath,[script,mode === 'cadeia-contexto' ? coreBrief : brief,output,'3','--config',config,...opts]);
+      const output=join(dir,sample.replaceAll('/','-')+'.json');
+      await run(process.execPath,[script,mode.endsWith('cadeia-contexto') ? coreBrief : brief,output,'3','--config',config,...opts]);
       const report=JSON.parse(await readFile(output,'utf8'));
       captures[sample].status=report.status;
       captures[sample].pareceres=report.cadeia?.length ?? report.rounds.reduce((sum,r)=>sum+(r.pareceres_novos??r.pareceres),0);

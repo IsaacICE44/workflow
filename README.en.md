@@ -6,7 +6,7 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.13.1](https://img.shields.io/badge/version-1.13.1-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.14.0](https://img.shields.io/badge/version-1.14.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
@@ -112,7 +112,7 @@ More review costs more tokens. In Claude Code and Codex, each reviewer is a suba
 node scripts/consumo.mjs
 ```
 
-For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estimates the text sent in each mode. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, and the chain with on-demand lookup used 18,195 tokens for 13 verdicts (27.2% more).
+For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estimates the text sent in each mode. In the scenario with one correction, the manual flow used an estimated 14,306 tokens for 2 verdicts, the chain with the profile's critics and on-demand lookup used 13,114 tokens for 6 verdicts (8.3% less), and the full chain (`--cadeia-completa`) used 18,195 tokens for 13 verdicts (27.2% more).
 
 ## License
 

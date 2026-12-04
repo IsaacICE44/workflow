@@ -6,15 +6,19 @@ Comparamos um fluxo manual com três modos do Workflow. Todos receberam o mesmo 
 | --- | ---: | ---: |
 | Manual com skills separadas | 8.100 tokens · 4 chamadas · 1 parecer | 14.306 tokens · 7 chamadas · 2 pareceres |
 | Workflow seletivo | 16.672 tokens · 6 chamadas · 2 pareceres | 25.289 tokens · 9 chamadas · 3 pareceres |
-| Workflow em cadeia | 41.223 tokens · 16 chamadas · 12 pareceres | 49.417 tokens · 19 chamadas · 13 pareceres |
-| Workflow em cadeia com consulta sob demanda | 13.898 tokens · 17 chamadas · 12 pareceres | 18.195 tokens · 21 chamadas · 13 pareceres |
+| Workflow em cadeia, com os críticos do perfil | 23.531 tokens · 9 chamadas · 5 pareceres | 31.732 tokens · 12 chamadas · 6 pareceres |
+| Workflow em cadeia, com os críticos do perfil e consulta sob demanda | 8.809 tokens · 10 chamadas · 5 pareceres | 13.114 tokens · 14 chamadas · 6 pareceres |
+| Workflow em cadeia completa | 41.223 tokens · 16 chamadas · 12 pareceres | 49.417 tokens · 19 chamadas · 13 pareceres |
+| Workflow em cadeia completa com consulta sob demanda | 13.898 tokens · 17 chamadas · 12 pareceres | 18.195 tokens · 21 chamadas · 13 pareceres |
 | Workflow com revisão cruzada | 78.747 tokens · 24 chamadas · 144 pareceres | 134.587 tokens · 39 chamadas · 288 pareceres |
 
-O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes o volume manual na aprovação direta e 1,77 vez com correção. Dentro do Workflow, o modo seletivo reduziu o volume em 78,8% e 81,2% frente à revisão cruzada. A cadeia reduziu em 47,7% e 63,3%, e a cadeia com consulta sob demanda em 82,4% e 86,5%.
+O fluxo manual usou o menor volume de texto. O modo seletivo consumiu 2,06 vezes o volume manual na aprovação direta e 1,77 vez com correção. Dentro do Workflow, o modo seletivo reduziu o volume em 78,8% e 81,2% frente à revisão cruzada. A cadeia completa reduziu em 47,7% e 63,3%, e com consulta sob demanda em 82,4% e 86,5%.
+
+Desde a versão 1.14.0, `--cadeia` com `--perfil` usa só os críticos citados no perfil, o crítico par de cada executor selecionado e o crítico de entrega por último. Nesse pedido são cinco níveis em vez de doze. Com consulta sob demanda, a cadeia fica 8,8% acima do fluxo manual na aprovação direta e 8,3% abaixo dele com uma correção. `--cadeia-completa` mantém os doze níveis.
 
 ## Cadeia com referências sob demanda
 
-Esta tabela registra as medições feitas em versões anteriores da cadeia. Para a configuração da segunda linha, o script hoje imprime 41.223 e 49.417 tokens, os valores da tabela acima.
+Esta tabela registra as medições feitas em versões anteriores da cadeia. Elas usam os doze níveis, hoje acionados por `--cadeia-completa`. Para a configuração da segunda linha, o script hoje imprime 41.223 e 49.417 tokens, os valores da tabela acima.
 
 | Configuração da cadeia | Aprovação direta | Uma correção |
 | --- | ---: | ---: |
@@ -26,12 +30,12 @@ A configuração com referências sob demanda reduziu 54,9% e 48,2% em relação
 
 ### Referências sob demanda para executores e críticos
 
-| Cenário | Manual | Cadeia com consulta sob demanda em todos os papéis |
-| --- | ---: | ---: |
-| Aprovação direta | 8.100 | 13.898 |
-| Uma correção | 14.306 | 18.195 |
+| Cenário | Manual | Cadeia completa com consulta sob demanda em todos os papéis | Cadeia com os críticos do perfil |
+| --- | ---: | ---: | ---: |
+| Aprovação direta | 8.100 | 13.898 | 8.809 |
+| Uma correção | 14.306 | 18.195 | 13.114 |
 
-O cenário com correção caiu de 28.279 para 18.195 tokens estimados. A cadeia ainda usa 27,2% mais tokens que o fluxo manual nesse cenário e preserva os 12 níveis.
+O cenário com correção caiu de 28.279 para 18.195 tokens estimados. A cadeia completa ainda usa 27,2% mais tokens que o fluxo manual nesse cenário e preserva os 12 níveis.
 
 ### Detecção de falhas
 

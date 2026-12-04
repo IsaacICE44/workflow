@@ -6,7 +6,7 @@
 
 [![Testes](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![Versão 1.14.0](https://img.shields.io/badge/vers%C3%A3o-1.14.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Versão 1.15.0](https://img.shields.io/badge/vers%C3%A3o-1.15.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
 **[Começar](#-comece-em-dois-minutos)** · **[Como funciona](#-como-funciona)** · **[Revisão](#-três-níveis-de-revisão)** · **[Pacote](#-o-que-vem-no-pacote)** · **[English](README.en.md)**
 
@@ -53,7 +53,7 @@ codex plugin add workflow@workflow
 ```
 
 > [!NOTE]
-> No Codex, o plugin entrega as skills. Os subagentes `workflow:*`, e a memória automática valem só no Claude Code. No Codex, a skill usa os perfis de agente como texto.
+> No Codex, o plugin entrega as skills. Os subagentes `workflow:*` existem só no Claude Code. A sugestão automática de rotas e a consulta automática à memória dependem dos hooks do Claude Code. No Codex, a skill usa os perfis de agente como texto.
 
 **Outras IAs: OpenCode, Copilot, Gemini, Antigravity, Qwen, Cursor, Windsurf, Continue, Kiro, Trae, Roo, Goose, Factory e Augment**
 
@@ -63,12 +63,12 @@ node scripts/instalar.mjs
 
 O instalador coloca as 13 skills na pasta `skills` de cada uma dessas IAs que existir na máquina, com os caminhos do plugin já resolvidos. Nelas as skills se chamam `workflow` e `workflow-<nome>`. Rode de novo depois de atualizar o plugin e use `--remover` para desinstalar. A rota e a memória ficam disponíveis pelo comando `node hooks/lembrar.mjs "<pedido>"`, que a skill manda executar no início da tarefa.
 
-Abra uma nova sessão e diga o que você quer e como conferir:
+Abra uma nova sessão (ou rode `/reload-plugins` no Claude Code) e diga o que você quer e como conferir. O comando `/workflow:workflow` é opcional: use-o quando quiser chamar a skill de forma explícita.
 
 ```text
-/workflow:workflow Corrigir o login que falha com e-mail em maiúsculas. Os testes de autenticação precisam passar.
+Corrigir o login que falha com e-mail em maiúsculas. Os testes de autenticação precisam passar.
 
-/workflow:workflow Escrever o relatório do experimento com os dados da planilha. Cada número citado precisa bater com a fonte.
+Escrever o relatório do experimento com os dados da planilha. Cada número citado precisa bater com a fonte.
 
 /workflow:workflow Exportar o cubo do Blender e conferir no Unreal: a malha mede 100 cm em cada eixo e tem o slot M_Cubo.
 ```
@@ -100,6 +100,8 @@ Abra uma nova sessão e diga o que você quer e como conferir:
 | Segurança, banco de dados ou práticas de uma linguagem | `workflow:revisor-seguranca`, `workflow:revisor-banco-de-dados` ou `workflow:revisor-de-stack` |
 | Documentação, limpeza ou testes de ponta a ponta | `workflow:documentador`, `workflow:limpador-de-codigo` ou `workflow:testador-e2e` |
 | Pesquisa com fontes ou análise de dados | `workflow:pesquisador` ou `workflow:analista-de-dados` |
+| Página com design próprio, entrevista para afiar o plano, menos código ou auditoria de segurança em fases | [skills externas](library/externas/CATALOGO.md): Hallmark, Matt Pocock, Ponytail e security-audit |
+| Segunda opinião de outra IA | `node scripts/segunda-opiniao.mjs`, com o Antigravity (Gemini) ou o Codex |
 | Antes de dizer que terminou | `workflow:verification-before-completion` |
 | Prática de uma stack ou área | busca na biblioteca de 314 skills |
 | Jogo ou asset 3D | roteador de jogos, com 12 engines |
@@ -157,7 +159,7 @@ A busca ignora acentos, aceita prefixos de quatro letras ou mais e deixa de fora
 
 <br>
 
-Revisar mais custa mais. No Claude Code e no Codex, cada revisor é um subagente com custo próprio de arranque e de leitura de arquivos. Por isso o padrão é uma revisão só, depois das verificações do projeto.
+Revisar mais custa mais. No Claude Code, cada revisor é um subagente com custo próprio de arranque e de leitura de arquivos. No Codex, a revisão usa um subagente nativo quando houver; senão, roda na própria conversa. Por isso o padrão é uma revisão só, depois das verificações do projeto.
 
 Para ver o consumo real na sua máquina, por tipo de agente:
 
@@ -188,9 +190,11 @@ Com `--perfil`, a cadeia usa só os críticos envolvidos no pedido e fica 8,3% a
 | 🧩 | [Skills](skills) | A skill principal `workflow`, com a tabela de rotas, e [12 skills de desenvolvimento](third-party/superpowers/README.md). |
 | 🤖 | [Agentes](agents) | 142 agentes próprios: 33 carregados (21 executores e revisores especializados e 12 críticos) e [109 especialistas sob demanda](library/agentes/CATALOGO.md), que só ocupam contexto quando usados. |
 | 📚 | [Biblioteca sob demanda](library/ecc/CATALOG.md) | 314 skills indexadas, abertas só quando a tarefa pede. |
+| 🧰 | [Skills externas](library/externas/CATALOGO.md) | 24 skills de outros autores, revisadas antes de entrar: [Hallmark](https://github.com/Nutlope/hallmark), 18 do [Matt Pocock](https://github.com/mattpocock/skills), 4 do [Ponytail](https://github.com/DietrichGebert/ponytail) e a [security-audit](https://github.com/cloudflare/security-audit-skill) da Cloudflare, todas sob MIT. O Impeccable ficou de fora, e do Matt Pocock entraram só essas 18: as demais gravam segredos, fazem commit, push ou pull request por conta própria, ou dependem de um gerenciador de issues configurado. Veja [O que ficou de fora](library/externas/CATALOGO.md#o-que-ficou-de-fora). |
+| 🤝 | [Segunda opinião](scripts/segunda-opiniao.mjs) | Pede um parecer ao Antigravity (Gemini) ou ao Codex, em modo somente leitura. Os arquivos citados são enviados ao serviço escolhido. |
 | 🎮 | [Skills para jogos](library/gamedev/README.md) | 79 skills, o [Router](library/gamedev/router/SKILL.md) e seis skills de Unreal, sob [Apache 2.0](library/gamedev/LICENSE) com [NOTICE](library/gamedev/NOTICE). |
 | 🛠️ | [Ferramentas](library/tools/README.md) | Watch sob demanda. O RTK e o Context Mode são usados quando estão instalados na máquina. |
-| 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com busca local. As notas relacionadas chegam a cada pedido, sem comando. |
+| 🧠 | [Memória por projeto](skills/workflow/references/memoria-e-mapeamento.md) | Notas Markdown com busca local. No Claude Code, com Python 3.10+, até três notas relacionadas chegam a cada pedido, sem comando. A gravação não é captura automática: o agente grava as notas com `scripts/nota.mjs`. |
 | 📊 | [Medidor de consumo](scripts/consumo.mjs) | Consumo real de tokens por tipo de agente. |
 
 <details>
@@ -219,7 +223,7 @@ claude plugin install unreal@awesome-gamedev-agent-skills
 | `library/` | Material consultado sob demanda |
 
 ```sh
-node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs scripts/rotas.test.mjs scripts/instalar.test.mjs
+node --test scripts/revisao-local.test.mjs scripts/consumo.test.mjs scripts/memoria-local.test.mjs scripts/agentes.test.mjs scripts/rotas.test.mjs scripts/instalar.test.mjs scripts/segunda-opiniao.test.mjs
 python -m unittest discover -s scripts
 ```
 
@@ -228,4 +232,4 @@ python -m unittest discover -s scripts
 
 ## 📄 Licença
 
-O conteúdo original do Workflow é distribuído sob a [licença MIT](LICENSE). Os componentes do [ECC](third-party/ecc/README.md) e do [Superpowers](third-party/superpowers/README.md) mantêm suas licenças e créditos.
+O conteúdo original do Workflow é distribuído sob a [licença MIT](LICENSE). Os componentes do [ECC](third-party/ecc/README.md), do [Superpowers](third-party/superpowers/README.md) e as [skills externas](library/externas/CATALOGO.md) mantêm suas licenças e créditos.

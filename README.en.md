@@ -6,9 +6,9 @@
 
 [![Tests](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml/badge.svg)](https://github.com/IsaacICE44/workflow/actions/workflows/testes.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Version 1.14.0](https://img.shields.io/badge/version-1.14.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
+[![Version 1.15.0](https://img.shields.io/badge/version-1.15.0-informational.svg)](https://github.com/IsaacICE44/workflow/releases/latest)
 
-**[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[What is included](#what-is-included)** · **[Português](README.md)**
+**[Quick start](#quick-start)** · **[How it works](#how-it-works)** · **[Review](#three-levels-of-review)** · **[What is included](#what-is-included)** · **[Português](README.md)**
 
 </div>
 
@@ -39,7 +39,7 @@ The agent instructions, the CLI messages and the detailed documentation are writ
 | You do not know which skill or command to use | The route table maps each situation to the right skill, agent or script, and a notice at session start reminds the assistant to load it. |
 | Review spends too many tokens | The default is a single review of the changes. The chain of critics runs only on request, and a script measures real use per agent. |
 | The code cannot leave the machine | The review team also runs on `llama-server` with GGUF weights. With little VRAM, Workflow loads one model at a time. |
-| Context is lost between runs | Per-project memory keeps decisions, findings and open items in Markdown and returns up to four relevant lines per query. |
+| Context is lost between runs | Per-project memory keeps decisions, findings and open items in Markdown. In Claude Code, with Python 3.10+, a hook brings up to three related notes with each request; the search CLI returns up to four by default. The agent writes the notes with `scripts/nota.mjs`; nothing is captured automatically. |
 | Generic skills do not know your engine | The game router picks instructions by engine and task, including Unreal and the Blender → Unreal pipeline. |
 
 ## Quick start
@@ -60,7 +60,7 @@ codex plugin marketplace add .
 codex plugin add workflow@workflow
 ```
 
-In Codex the plugin provides the skills. The `workflow:*` subagents, and automatic memory recall work only in Claude Code; in Codex the skill reads the agent profiles as text.
+In Codex the plugin provides the skills. The `workflow:*` subagents exist only in Claude Code. Automatic route suggestions and automatic memory recall depend on Claude Code hooks. In Codex the skill reads the agent profiles as text.
 
 **Other AIs: OpenCode, Copilot, Gemini, Antigravity, Qwen, Cursor, Windsurf, Continue, Kiro, Trae, Roo, Goose, Factory and Augment**
 
@@ -100,13 +100,15 @@ Local models return change proposals; you apply them to the project. See [local 
 - The main [`workflow` skill](skills/workflow/SKILL.md), with the route table, and [12 development skills](third-party/superpowers/README.md).
 - 142 agents written for Workflow: 33 [loaded agents](agents) (21 executors and specialized reviewers, 12 critics) and [109 on-demand specialists](library/agentes/CATALOGO.md) that only use context when called.
 - An [on-demand library](library/ecc/CATALOG.md) indexing 314 skills.
+- [External skills](library/externas/CATALOGO.md): 24 skills by other authors, reviewed before inclusion: Hallmark, 18 from Matt Pocock, 4 from Ponytail and Cloudflare's security-audit, all MIT. Impeccable was left out, and only those 18 Matt Pocock skills were included: the others write secrets, commit, push or open pull requests on their own, or depend on a configured issue tracker. See [what was left out](library/externas/CATALOGO.md#o-que-ficou-de-fora).
+- A [second opinion script](scripts/segunda-opiniao.mjs) that asks Antigravity (Gemini) or Codex for a read-only review. The files you name are sent to the chosen service.
 - [Game development skills](library/gamedev/README.md): 79 skills, a router and six Unreal skills.
-- [Per-project memory](skills/workflow/references/memoria-e-mapeamento.md): Markdown notes with a rebuildable SQLite FTS5 index (Python 3.10+).
+- [Per-project memory](skills/workflow/references/memoria-e-mapeamento.md): Markdown notes with a rebuildable SQLite FTS5 index (Python 3.10+). In Claude Code, up to three related notes arrive with each request, without a command. The agent writes the notes with `scripts/nota.mjs`; nothing is captured automatically.
 - A [usage meter](scripts/consumo.mjs) that shows real token use per agent type from Claude Code transcripts.
 
 ## Token cost
 
-More review costs more tokens. In Claude Code and Codex, each reviewer is a subagent with its own startup and file-reading cost, so the default is a single review after the project's checks. To see real use on your machine:
+More review costs more tokens. In Claude Code, each reviewer is a subagent with its own startup and file-reading cost. In Codex, the review uses a native subagent when one is available; otherwise it runs in the conversation itself. That is why the default is a single review after the project's checks. To see real use on your machine:
 
 ```sh
 node scripts/consumo.mjs
@@ -116,4 +118,4 @@ For the local CLI, the [reproducible benchmark](docs/benchmark-tokens.md) estima
 
 ## License
 
-Original Workflow content is distributed under the [MIT license](LICENSE). [ECC](third-party/ecc/README.md) and [Superpowers](third-party/superpowers/README.md) components keep their own licenses and credits.
+Original Workflow content is distributed under the [MIT license](LICENSE). [ECC](third-party/ecc/README.md), [Superpowers](third-party/superpowers/README.md) and the [external skills](library/externas/CATALOGO.md) keep their own licenses and credits.

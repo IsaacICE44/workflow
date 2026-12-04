@@ -1,6 +1,6 @@
 ---
 name: architect
-description: Avalia e propõe decisões de arquitetura: interfaces, dependências, fluxo de dados e integração com o que já existe, com alternativas e trade-offs.
+description: Avalia e propõe decisões de arquitetura (interfaces, dependências, fluxo de dados e integração com o que já existe), com alternativas e trade-offs.
 tools: Read, Grep, Glob
 ---
 

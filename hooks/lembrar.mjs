@@ -18,9 +18,11 @@ function fold(text) {
 }
 
 function routes(query) {
-  const table = JSON.parse(readFileSync(join(pluginRoot, 'config', 'rotas.json'), 'utf8'));
+  const table = JSON.parse(readFileSync(join(pluginRoot, 'config', 'rotas.json'), 'utf8').replace(/^\uFEFF/, ''));
   const text = fold(query);
-  const matching = list => list.filter(item => new RegExp(item.padrao).test(text)).slice(0, MAX_ROUTES);
+  const matching = list => list
+    .map(item => ({ item, size: new RegExp(item.padrao).exec(text)?.[0].length ?? 0 }))
+    .filter(match => match.size).sort((a, b) => b.size - a.size).slice(0, MAX_ROUTES).map(match => match.item);
   const lines = matching(table.rotas).map(item => '- ' + item.rota);
   for (const item of matching(table.especialistas)) {
     const profile = join(pluginRoot, 'library', 'agentes', item.perfil + '.md').replace(/\\/g, '/');
@@ -45,7 +47,9 @@ const event = typed ? { prompt: typed } : readEvent();
 const query = String(event.prompt ?? '').replace(/^\/\S+\s*/, '').slice(0, MAX_QUERY_LENGTH).trim();
 
 if (query.length >= MIN_QUERY_LENGTH) {
-  const context = [routes(query), notes(query, memoryRoot(event.cwd ?? process.cwd()))].filter(Boolean).join('\n\n');
+  const cwd = typeof event.cwd === 'string' && event.cwd ? event.cwd : process.cwd();
+  const attempt = step => { try { return step(); } catch { return ''; } };
+  const context = [attempt(() => routes(query)), attempt(() => notes(query, memoryRoot(cwd)))].filter(Boolean).join('\n\n');
   if (typed) {
     console.log(context || 'Nenhuma rota ou nota relacionada a este pedido.');
   } else if (context) {

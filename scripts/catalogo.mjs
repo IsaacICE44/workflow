@@ -12,20 +12,19 @@ export function claudeDir() {
   return process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
 }
 
+export async function parseJsonFile(path) {
+  return JSON.parse((await readFile(path, 'utf8')).replace(/^\uFEFF/, ''));
+}
+
 async function readJsonIfExists(path) {
   try {
-    return JSON.parse(await readFile(path, 'utf8'));
+    return await parseJsonFile(path);
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw new Error('Não foi possível ler ' + path + ': ' + error.message);
   }
 }
 
-/**
- * Lê os agentes dos plugins instalados e ativos no Claude Code, direto da
- * instalação do usuário. Nada é copiado para o Workflow.
- * Os nomes seguem o formato do Claude Code: plugin:agente.
- */
 export async function discoverInstalled({ dir = claudeDir(), exclude = ['workflow'] } = {}) {
   const installed = await readJsonIfExists(join(dir, 'plugins', 'installed_plugins.json'));
   const settings = await readJsonIfExists(join(dir, 'settings.json'));
@@ -54,12 +53,12 @@ export async function discoverInstalled({ dir = claudeDir(), exclude = ['workflo
           source: 'instalado:' + key + '@' + (entry.version ?? '?'),
         });
       } catch {
-        // Definições ilegíveis de outros plugins são ignoradas na descoberta.
+        continue;
       }
     }
   }
-  // O mesmo plugin instalado por dois marketplaces gera nomes iguais: fica a última instalação lida.
-  return [...new Map(found.map(agent => [agent.name, agent])).values()];
+  const lastInstallByName = new Map(found.map(agent => [agent.name, agent]));
+  return [...lastInstallByName.values()];
 }
 
 function matches(name, patterns) {
@@ -98,17 +97,12 @@ async function readAgentFile(path) {
 
 async function readJson(path) {
   try {
-    return JSON.parse(await readFile(path, 'utf8'));
+    return await parseJsonFile(path);
   } catch (error) {
     throw new Error('Não foi possível ler ' + path + ': ' + error.message);
   }
 }
 
-/**
- * Monta a equipe a partir das definições do plugin (agents/*.md),
- * do manifesto config/equipe.json e, opcionalmente, de uma configuração local
- * com modelos, atribuições e agentes extras.
- */
 export async function loadCatalog({ root = pluginRoot, configPath, include = [], installedDir } = {}) {
   const team = await readJson(join(root, 'config', 'equipe.json'));
   const config = configPath ? await readJson(configPath) : {};
@@ -139,7 +133,6 @@ export async function loadCatalog({ root = pluginRoot, configPath, include = [],
       contexto,
       imagens: value.imagens === true,
       tokens_por_imagem: tokensPerImage,
-      // Modelos com raciocínio (Qwen3, Qwen3.5) gastam o limite de saída pensando; desligado por padrão.
       pensar: value.pensar === true,
       comando: value.comando,
       arquivo: value.arquivo ? resolve(configDir, value.arquivo) : undefined,
@@ -234,7 +227,6 @@ export async function loadCatalog({ root = pluginRoot, configPath, include = [],
   };
 }
 
-/** Agrupa executores em etapas: cada etapa só depende de etapas anteriores. */
 export function executorStages(executors) {
   const pending = new Map(executors.map(agent => [agent.name, agent]));
   const done = new Set();

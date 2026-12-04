@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { claudeDir } from './catalogo.mjs';
 
 export const MAIN = 'sessão principal';
 
@@ -71,10 +71,11 @@ export async function collect(root) {
 
 export function format(rows) {
   const number = value => value.toLocaleString('pt-BR');
+  const printable = text => String(text).replace(/[\u0000-\u001f\u007f]/g, '');
   const lines = ['| Agente | Execuções | Arranque | Chamadas | Entrada | Saída | Modelos |', '| --- | ---: | ---: | ---: | ---: | ---: | --- |'];
   for (const row of rows) {
-    const models = Object.entries(row.modelos).map(([model, count]) => `${model} ×${count}`).join(', ');
-    lines.push(`| ${row.agente} | ${row.execucoes} | ${number(row.arranque)} | ${row.chamadas} | ${number(row.entrada)} | ${number(row.saida)} | ${models} |`);
+    const models = Object.entries(row.modelos).map(([model, count]) => `${printable(model)} ×${count}`).join(', ');
+    lines.push(`| ${printable(row.agente)} | ${row.execucoes} | ${number(row.arranque)} | ${row.chamadas} | ${number(row.entrada)} | ${number(row.saida)} | ${models} |`);
   }
   lines.push('', 'Medianas por execução, em tokens. Arranque é a entrada da primeira chamada; entrada soma tokens novos, gravados em cache e lidos do cache.');
   return lines.join('\n');
@@ -84,7 +85,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const json = args.includes('--json');
   const filter = args.find(arg => arg.startsWith('--agente='))?.slice(9);
-  const root = args.find(arg => !arg.startsWith('--')) ?? join(homedir(), '.claude', 'projects');
+  const root = args.find(arg => !arg.startsWith('--')) ?? join(claudeDir(), 'projects');
   try {
     let rows = await collect(root);
     if (filter) rows = rows.filter(row => row.agente.includes(filter));

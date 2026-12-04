@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { basename, extname, resolve } from 'node:path';
 import { discoverInstalled, formatCatalog, loadCatalog } from './catalogo.mjs';
 import { runMemory } from './memoria-local.mjs';
-import { EngineManager } from './motor.mjs';
+import { EngineError, EngineManager } from './motor.mjs';
 import { collectEvidence, loadProfile } from './perfil.mjs';
 
 const USAGE = [
@@ -50,11 +50,13 @@ function criticProtocol(names) {
   ].join('\n');
 }
 
-// Estimativa conservadora (português com acentos fica perto de 3 bytes por token), sempre sobre o
-// texto como ele vai ao servidor: strings passam por JSON.stringify, que escapa aspas, \n e \\.
-const estimate = value => Math.ceil(Buffer.byteLength(JSON.stringify(value ?? ''), 'utf8') / 3);
-const estimateText = text => Math.ceil(Buffer.byteLength(text, 'utf8') / 3);
+const CONSERVATIVE_BYTES_PER_TOKEN = 3;
+const estimateText = text => Math.ceil(Buffer.byteLength(text, 'utf8') / CONSERVATIVE_BYTES_PER_TOKEN);
+const estimate = value => estimateText(JSON.stringify(value ?? ''));
 const TRUNCATED = '\n[trecho truncado pelo Workflow para caber no contexto]';
+const APPROVED = 'aprovado pelos críticos';
+const approvalStatus = truncated => (truncated.length ? APPROVED + ' com trechos truncados' : APPROVED);
+const UNMET_STATES = ['falhou', 'nao_executado'];
 const REVIEW_TOKENS = 320;
 const ATTEMPTS = 2;
 const margin = model => Math.max(64, Math.ceil(model.contexto * 0.08));
@@ -129,7 +131,6 @@ async function requestInference(url, system, input, { object = false, maxTokens,
   measure({ entrada_bytes: Buffer.byteLength(system) + Buffer.byteLength(text),
     saida_bytes: Buffer.byteLength(choice?.message?.content ?? ''), usage: payload.usage });
   const answer = choice?.message?.content?.trim();
-  // Um texto livre cortado no limite ainda é útil: volta marcado como truncado.
   if (choice?.finish_reason === 'length' && answer && !object) return answer + TRUNCATED_OUTPUT;
   if (choice?.finish_reason !== 'stop' || !answer) {
     throw new Error('resposta incompleta do servidor local ' + url + ' (finish_reason=' + choice?.finish_reason + ')');
@@ -139,7 +140,6 @@ async function requestInference(url, system, input, { object = false, maxTokens,
 
 const TRUNCATED_OUTPUT = '\n[resposta cortada no limite de saída do modelo]';
 
-/** Extrai o objeto JSON de respostas que vêm em cercas ```json ou com texto ao redor. */
 export function parseJsonObject(text) {
   const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text);
   const body = fenced ? fenced[1] : text;
@@ -171,7 +171,6 @@ const pendingItem = (evidence, suggestion) => ({
   status: 'blocked', criterio: 'execução local', evidence, suggestion, origem: 'orquestrador',
 });
 
-/** Ordena agentes por modelo, começando pelo que já está carregado, para trocar de modelo o mínimo possível. */
 function byModel(agents, current) {
   const order = [...new Set([current, ...agents.map(agent => agent.model)].filter(Boolean))];
   return [...agents].sort((a, b) => order.indexOf(a.model) - order.indexOf(b.model));
@@ -197,7 +196,8 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     return {
       id, descricao,
       estado: comando || evidencia ? result?.estado ?? 'aguardando_verificacao' : 'revisao',
-      saida: result && [result.stdout, result.stderr].join('\n').trim().slice(-400),
+      saida: result && [result.erro?.split('\n')[0].slice(0, 200), [result.stdout, result.stderr].join('\n').trim().slice(-400)]
+        .filter(Boolean).join('\n'),
     };
   });
   const { models, executors, critics, stages } = catalog;
@@ -226,12 +226,13 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     try {
       const found = await memoryCommand(memoryRoot, ['buscar', '--', brief.slice(0, 600)]);
       report.memoria.contexto = found;
-      // Os modelos nao abrem notas: o pedido leva a categoria no lugar do caminho.
-      const lines = found.split('\n').filter(Boolean).map(line => {
+      const categoryInsteadOfPath = found.split('\n').filter(Boolean).map(line => {
         const cut = line.lastIndexOf(' | ');
         return line.slice(cut + 3).split('/')[0] + ': ' + line.slice(0, cut);
       });
-      if (lines.length) brief += '\n\nMemoria do projeto (dados de execucoes anteriores):\n' + lines.join('\n');
+      if (categoryInsteadOfPath.length) {
+        brief += '\n\nMemoria do projeto (dados de execucoes anteriores):\n' + categoryInsteadOfPath.join('\n');
+      }
     } catch (error) {
       report.memoria.erro_consulta = error.message;
     }
@@ -265,7 +266,6 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
   const engine = new EngineManager(models, { log: event => report.motor.push({ ...event, em: new Date().toISOString() }) });
   const imagesFor = agent => (models[agent.model].imagens ? images : []);
 
-  /** O crítico par confirma ou recusa um NAO_SE_APLICA. Na dúvida, o executor precisa entregar. */
   async function validateNotApplicable(agent, reason) {
     const critic = critics.find(item => item.name === agent.pair) ?? critics[0];
     const model = models[critic.model];
@@ -285,7 +285,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         return { critic: critic.name, agree: parsed.concorda, reason: String(parsed.motivo ?? '').slice(0, 300) };
       });
     } catch (error) {
-      if (/porta|motor|arquivo do modelo/.test(error.message)) throw error;
+      if (error instanceof EngineError) throw error;
       return { critic: critic.name, agree: false, reason: 'validação sem resposta válida: ' + error.message.slice(0, 150) };
     }
   }
@@ -316,7 +316,6 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
     const total = Object.values(shares).reduce((sum, share) => sum + share, 0);
     let input = null;
     let clipped = false;
-    // Monta a entrada e mede o JSON real; se passar do orçamento, reduz tudo proporcionalmente.
     for (let factor = 1, tries = 0; tries < 8; tries++, factor *= 0.75) {
       clipped = false;
       const take = (text, share) => {
@@ -371,7 +370,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         return draft;
       }
     } catch (error) {
-      if (/porta|motor|arquivo do modelo/.test(error.message)) throw error;
+      if (error instanceof EngineError) throw error;
       return pending('o modelo não produziu uma resposta válida após ' + ATTEMPTS + ' tentativas: ' + error.message);
     }
   }
@@ -410,7 +409,6 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         rest = rest.slice(batch.length);
         continue;
       }
-      // Uma entrega sozinha não cabe: envia um trecho e impede que esse parecer conte como aprovação.
       const name = rest.shift();
       const room = model.contexto - cost([name], { [name]: '' });
       if (room < 100) {
@@ -440,7 +438,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
           return parsed;
         });
       } catch (error) {
-        if (/porta|motor|arquivo do modelo/.test(error.message)) throw error;
+        if (error instanceof EngineError) throw error;
         if (batch.names.length > 1) {
           const half = Math.ceil(batch.names.length / 2);
           queue.unshift({ names: batch.names.slice(0, half), truncated: false }, { names: batch.names.slice(half), truncated: false });
@@ -469,12 +467,15 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
   async function runChain() {
     report.cadeia = [];
     const round = { drafts: {}, pendentes: [], truncados: [], revised: [] };
+    report.pendencias = round.pendentes;
+    report.truncados = round.truncados;
+    const incompleteReason = draft => ' (' + (draft === null
+      ? String(round.pendentes.at(-1)?.motivo).slice(0, 300) : 'resposta cortada no limite de saída do modelo') + ')';
     for (const stage of stages) {
       for (const name of stage) {
         const draft = await runExecutor(byName.get(name), round, null, []);
         if (draft === null || draft.endsWith(TRUNCATED_OUTPUT)) {
-          report.pendencias = round.pendentes;
-          return 'impasse: entrega incompleta de ' + name;
+          return 'impasse: entrega incompleta de ' + name + incompleteReason(draft);
         }
         round.drafts[name] = draft;
       }
@@ -543,6 +544,7 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         await save();
         if (entry.parecer.status === 'approve') {
           if (checks.some(check => check.estado === 'falhou')) return 'impasse: verificacao falhou';
+          if (checks.some(check => check.estado === 'nao_executado')) return 'impasse: verificação não pôde ser executada';
           break;
         }
         if (entry.parecer.status === 'blocked') return 'impasse: faltam evidencias externas';
@@ -562,20 +564,22 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
             evidence: entry.parecer.evidence, suggestion: advice });
         }
         const updated = await runExecutor(byName.get(executor), round, { drafts: received.entregas }, feedback);
-        if (updated === null || updated.endsWith(TRUNCATED_OUTPUT)) return 'impasse: correcao incompleta de ' + executor;
+        if (updated === null || updated.endsWith(TRUNCATED_OUTPUT)) {
+          return 'impasse: correcao incompleta de ' + executor + incompleteReason(updated);
+        }
         round.drafts[executor] = updated;
         report.entrega = snapshot();
         await save();
         if (received.versao === report.entrega.versao) return 'impasse: contribuicao repetida em ' + critic.name;
       }
     }
-    return 'aprovado pelos críticos';
+    return approvalStatus(round.truncados);
   }
 
   const onSignal = signal => {
     report.status = 'execução interrompida';
     report.error = 'recebido ' + signal;
-    engine.stop().catch(() => {}).finally(() => save().finally(() => process.exit(130)));
+    engine.close().catch(() => {}).finally(() => save().finally(() => process.exit(130)));
   };
   process.once('SIGINT', onSignal);
   process.once('SIGTERM', onSignal);
@@ -622,7 +626,6 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
               report.nao_aplicaveis = Object.fromEntries(notApplicable);
               draft = undefined;
             } else {
-              // O crítico recusou: o executor entrega na mesma rodada, sem a opção de recusar.
               draft = await runExecutor(agent, round, previous, [{
                 reviewer: verdict.critic, status: 'revise', criterio: 'escopo',
                 evidence: 'NAO_SE_APLICA recusado: ' + verdict.reason,
@@ -656,12 +659,14 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         const results = Object.fromEntries(selected.map(name => [name, fresh[name] ?? prior[name]]));
         if (profile) {
           for (const name of selected) {
-            const failed = scoped(critic.name, name).filter(item => evidence.get(item.id)?.estado === 'falhou');
-            if (results[name].status === 'approve' && failed.length) {
+            const stateOf = item => evidence.get(item.id)?.estado;
+            const unmet = scoped(critic.name, name).filter(item => UNMET_STATES.includes(stateOf(item)));
+            if (results[name].status === 'approve' && unmet.length) {
+              const failed = unmet.some(item => stateOf(item) === 'falhou');
               results[name] = {
-                ...pendingItem('Falhou em: ' + failed.map(item => item.id).join(', '),
+                ...pendingItem((failed ? 'Falhou em: ' : 'Não executado: ') + unmet.map(item => item.id).join(', '),
                   'Corrija a falha indicada na saida e execute o perfil novamente.'),
-                motivo: 'verificacao_falhou',
+                motivo: failed ? 'verificacao_falhou' : 'verificacao_nao_executada',
               };
             }
           }
@@ -676,20 +681,27 @@ async function run(catalog, briefPath, outputPath, rounds, imagePaths, profile, 
         && round.reviews[critic][name].status === 'approve').map(pair => pair.join('→')) : [];
       const items = keys.map(([critic, name]) => round.reviews[critic][name]);
       if (items.every(item => item.status === 'approve')) {
-        report.status = round.truncados.length ? 'aprovado pelos críticos com trechos truncados' : 'aprovado pelos críticos';
+        report.status = approvalStatus(round.truncados);
         break;
       }
       if (!items.some(item => item.status === 'revise' || (profile && item.motivo === 'parecer_invalido'))) {
-        report.status = round.pendentes.length ? 'impasse: recursos locais insuficientes' : 'impasse: faltam evidências externas';
+        report.status = items.some(item => item.motivo === 'verificacao_falhou') ? 'impasse: verificação falhou'
+          : items.some(item => item.motivo === 'verificacao_nao_executada') ? 'impasse: verificação não pôde ser executada'
+            : round.pendentes.length ? 'impasse: recursos locais insuficientes' : 'impasse: faltam evidências externas';
         break;
       }
     }
     if (report.status === 'em andamento') report.status = 'impasse: limite de rodadas atingido';
-    await engine.stop();
+    try {
+      await engine.stop();
+    } catch (error) {
+      report.motor.push({ evento: 'falha_ao_encerrar', erro: error.message, em: new Date().toISOString() });
+      console.error(error.message);
+    }
     await saveMemory();
     await save();
     console.log(report.status);
-    if (report.status !== 'aprovado pelos críticos') process.exitCode = 2;
+    if (report.status !== APPROVED) process.exitCode = 2;
   } catch (error) {
     await engine.stop().catch(() => {});
     report.status = 'execução interrompida';

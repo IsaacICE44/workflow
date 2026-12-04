@@ -6,6 +6,6 @@ O [catálogo de capacidades](capacidades.md) lista integrações opcionais para 
 
 ## Perfil de verificação local
 
-Para uma rodada dedicada a um jogo, derive os critérios do GDD ou do pedido e associe cada um ao executor e ao crítico que conhecem o subsistema. Declare os checks automatizados no perfil, com comandos verificados e definidos pelo projeto. O Workflow coleta a saída e entrega aos críticos somente os critérios atribuídos. Consulte [a configuração do perfil](../../../README.md#revisão-por-critérios-e-evidências).
+Para uma rodada dedicada a um jogo, derive os critérios do GDD ou do pedido e associe cada um ao executor e ao crítico que conhecem o subsistema. Declare os checks automatizados no perfil, com comandos verificados e definidos pelo projeto. O Workflow coleta a saída e entrega aos críticos somente os critérios atribuídos. Consulte [a configuração do perfil](../../../docs/revisao-por-criterios.md).
 
 Na passagem Blender → Unreal, confira quais objetos entraram no FBX, a importação da Static Mesh, as dimensões no Unreal, os slots de material e o render de conferência. Registre caminhos e medições como evidência. Deixe ajustes artísticos e integração final sujeitos à aprovação prevista pelo projeto.

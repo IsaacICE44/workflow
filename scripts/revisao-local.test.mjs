@@ -4,9 +4,11 @@ import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { promisify } from 'node:util';
 import { discoverInstalled, loadCatalog, pluginRoot } from './catalogo.mjs';
+import { EngineError, EngineManager } from './motor.mjs';
+import { collectEvidence, findCommand, loadProfile } from './perfil.mjs';
 
 const run = promisify(execFile);
 const script = join(pluginRoot, 'scripts', 'revisao-local.mjs');
@@ -459,6 +461,7 @@ test('perfil verifica comandos e repete apenas o parecer invalido', async () => 
       [['exportacao', 'verificado', 0], ['escala', 'falhou', 1]]);
     assert.match(report.verificacoes[1].stderr, /90 cm/);
     assert.equal(report.rounds[1].reviews['critico-visual-3d']['revisor-visual-3d'].motivo, 'verificacao_falhou');
+    assert.equal(report.status, 'impasse: verificação falhou');
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
@@ -594,4 +597,193 @@ test('cadeia com perfil usa só os críticos do perfil, o par de cada executor e
   } finally {
     await new Promise(resolve => server.close(resolve));
   }
+});
+
+async function scriptedServer(reply) {
+  const server = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const { messages, response_format } = JSON.parse(body);
+    const answer = reply({ input: JSON.parse(messages[1].content), critic: Boolean(response_format) });
+    if (answer.status) {
+      response.statusCode = answer.status;
+      return response.end('{}');
+    }
+    response.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: answer.content } }] }));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return server;
+}
+
+async function singleModelConfig(dir, server, contexto) {
+  const config = join(dir, 'local.json');
+  const model = { url: 'http://127.0.0.1:' + server.address().port, contexto };
+  await writeFile(config, JSON.stringify({ modelos: { raciocinio: model, codigo: model, visao: model } }));
+  return config;
+}
+
+const approval = { status: 'approve', criterio: 'geral', evidence: 'Trecho revisado.', suggestion: '', executor: 'planner' };
+
+test('JSON malformado com a palavra exportar vira pendência em vez de erro do motor', async () => {
+  const server = await scriptedServer(({ critic }) => ({ content: critic ? '{"planner": exportar suporta}' : 'proposta' }));
+  try {
+    const dir = await tempDir();
+    const config = await singleModelConfig(dir, server, 8192);
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    const output = join(dir, 'relatorio.json');
+    await writeFile(brief, 'Planejar a entrega.');
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'plano', descricao: 'Plano coerente', executor: 'planner', critico: 'critico-planejamento' },
+    ] }));
+    await assert.rejects(run(process.execPath, [script, brief, output, '1', '--config', config, '--perfil', profile]),
+      error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.equal(report.status, 'impasse: limite de rodadas atingido');
+    assert.equal(report.rounds[0].reviews['critico-planejamento'].planner.motivo, 'parecer_invalido');
+    assert.match(report.rounds[0].pendentes[0].motivo, /exportar/);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('cadeia registra pendências e trechos truncados e não aprova limpo com entrada truncada', async () => {
+  let failing = false;
+  const server = await scriptedServer(({ critic }) => (critic ? { content: JSON.stringify(approval) }
+    : failing ? { status: 500 } : { content: 'proposta curta' }));
+  try {
+    const dir = await tempDir();
+    const config = await singleModelConfig(dir, server, 8192);
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    await writeFile(brief, 'requisito '.repeat(1000));
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'arquitetura', descricao: 'Arquitetura coerente', executor: 'architect', critico: 'critico-arquitetura' },
+    ] }));
+    const chain = async name => {
+      const output = join(dir, name);
+      await assert.rejects(run(process.execPath, [script, brief, output, '1', '--cadeia', '--config', config, '--perfil', profile]),
+        error => error.code === 2);
+      return JSON.parse(await readFile(output, 'utf8'));
+    };
+    const truncated = await chain('truncado.json');
+    assert.equal(truncated.status, 'aprovado pelos críticos com trechos truncados');
+    assert.deepEqual(truncated.truncados, ['architect']);
+    assert.deepEqual(truncated.pendencias, []);
+
+    failing = true;
+    const stuck = await chain('pendente.json');
+    assert.match(stuck.status, /^impasse: entrega incompleta de planner \(.*HTTP 500/);
+    assert.deepEqual(stuck.pendencias.map(item => item.agente), ['planner']);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('motor encerrado recusa novos modelos e o encerramento alcança o processo atrás de um wrapper', async () => {
+  const dir = await tempDir();
+  const url = 'http://127.0.0.1:' + await freePort();
+  const wrapper = 'const { spawn } = require("node:child_process"); spawn(process.execPath, process.argv.slice(1), { stdio: "inherit" });';
+  const engine = new EngineManager({ local: {
+    url, contexto: 2048,
+    comando: [process.execPath, '-e', wrapper, '--', fixture, '--port', '{porta}', '--nome', 'local', '--log', join(dir, 'm.log'), '--contexto', '{contexto}'],
+  } }, { stopTimeoutMs: 5_000 });
+  await engine.use('local');
+  assert.equal(await portAnswers(url), true);
+  await engine.close();
+  assert.equal(await portAnswers(url), false, 'o servidor atrás do wrapper continuou vivo');
+  await assert.rejects(engine.use('local'), EngineError);
+  await assert.rejects(engine.start('local'), EngineError);
+  assert.equal(await portAnswers(url), false);
+});
+
+test('comando que não inicia fica como não executado e o motivo chega ao relatório', async () => {
+  const server = await scriptedServer(({ input, critic }) => ({ content: critic
+    ? JSON.stringify(Object.fromEntries(Object.keys(input.drafts).map(name => [name, approval]))) : 'proposta' }));
+  try {
+    const dir = await tempDir();
+    const config = await singleModelConfig(dir, server, 8192);
+    const profile = join(dir, 'perfil.json');
+    const brief = join(dir, 'pedido.txt');
+    const output = join(dir, 'relatorio.json');
+    await writeFile(brief, 'Planejar a entrega.');
+    await writeFile(profile, JSON.stringify({ criterios: [
+      { id: 'plano', descricao: 'Plano coerente', executor: 'planner', critico: 'critico-planejamento', comando: ['workflow-comando-inexistente'] },
+    ] }));
+    await assert.rejects(run(process.execPath, [script, brief, output, '1', '--config', config, '--perfil', profile]),
+      error => error.code === 2);
+    const report = JSON.parse(await readFile(output, 'utf8'));
+    assert.deepEqual([report.verificacoes[0].estado, report.verificacoes[0].codigo], ['nao_executado', null]);
+    assert.match(report.criterios[0].saida, /comando não pôde ser executado/);
+    assert.equal(report.rounds[0].reviews['critico-planejamento'].planner.motivo, 'verificacao_nao_executada');
+    assert.equal(report.status, 'impasse: verificação não pôde ser executada');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});
+
+test('no Windows o comando do critério é procurado só nas pastas absolutas do PATH', async () => {
+  const dir = await tempDir();
+  await writeFile(join(dir, 'ferramenta.cmd'), '@echo off\r\necho rodou %1\r\n');
+  const env = { PATH: ['.', 'relativa', dir].join(delimiter) };
+  assert.equal(findCommand('ferramenta', env, 'win32'), join(dir, 'ferramenta.cmd'));
+  assert.equal(findCommand('ferramenta', { PATH: ['.', 'relativa'].join(delimiter) }, 'win32'), null);
+  assert.equal(findCommand(join(dir, 'ferramenta.cmd'), {}, 'win32'), join(dir, 'ferramenta.cmd'));
+  assert.equal(findCommand('ferramenta', {}, 'linux'), 'ferramenta');
+});
+
+test('arquivo .cmd roda pelo interpretador do sistema e recusa argumentos especiais', { skip: process.platform !== 'win32' }, async () => {
+  const dir = await tempDir();
+  await writeFile(join(dir, 'ferramenta.cmd'), '@echo off\r\necho rodou %1\r\n');
+  const [safe, unsafe] = await collectEvidence({ cwd: dir, criteria: [
+    { id: 'seguro', comando: ['ferramenta', 'abc'] },
+    { id: 'inseguro', comando: ['ferramenta', 'a&b'] },
+  ] }, { env: { PATH: dir } });
+  assert.deepEqual([safe.estado, safe.stdout.trim()], ['verificado', 'rodou abc']);
+  assert.equal(unsafe.estado, 'nao_executado');
+  assert.match(unsafe.erro, /comando não pôde ser executado/);
+});
+
+test('JSON salvo com BOM é lido no perfil, na evidência e na configuração', async () => {
+  const dir = await tempDir();
+  const bom = '\uFEFF';
+  const config = join(dir, 'local.json');
+  const profile = join(dir, 'perfil.json');
+  await writeFile(config, bom + JSON.stringify({ atribuicoes: { planner: 'codigo' } }));
+  await writeFile(join(dir, 'check.json'), bom + JSON.stringify({ compilou: true }));
+  await writeFile(profile, bom + JSON.stringify({ criterios: [
+    { id: 'plano', descricao: 'Plano coerente', executor: 'planner', critico: 'critico-planejamento',
+      evidencia: { arquivo: 'check.json', campo: ['compilou'], igual: true } },
+  ] }));
+  const catalog = await loadCatalog({ configPath: config });
+  assert.equal(catalog.executors.find(agent => agent.name === 'planner').model, 'codigo');
+  const [result] = await collectEvidence(await loadProfile(profile, catalog));
+  assert.equal(result.estado, 'verificado');
+});
+
+test('perfil recusa pasta e arquivo de evidência fora da pasta do perfil', async () => {
+  const dir = await tempDir();
+  await mkdir(join(dir, 'projeto', 'sub'), { recursive: true });
+  const catalog = await loadCatalog();
+  const profile = join(dir, 'projeto', 'perfil.json');
+  const load = async (pasta, arquivo) => {
+    await writeFile(profile, JSON.stringify({ pasta, criterios: [
+      { id: 'plano', descricao: 'Plano coerente', executor: 'planner', critico: 'critico-planejamento',
+        evidencia: { arquivo, campo: ['ok'], igual: true } },
+    ] }));
+    return loadProfile(profile, catalog);
+  };
+  assert.equal((await load('sub', 'medida.json')).cwd, join(dir, 'projeto', 'sub'));
+  assert.equal((await load(undefined, 'sub/medida.json')).cwd, join(dir, 'projeto'));
+  await assert.rejects(load('..', 'medida.json'), /dentro da pasta do perfil/);
+  await assert.rejects(load(dir, 'medida.json'), /dentro da pasta do perfil/);
+  await assert.rejects(load('sub', '../../fora.json'), /dentro da pasta do projeto/);
+  await assert.rejects(load('sub', join(dir, 'fora.json')), /dentro da pasta do projeto/);
+});
+
+test('o benchmark de tokens apaga a pasta temporária que criou', async () => {
+  const temp = await tempDir();
+  await run(process.execPath, [join(pluginRoot, 'scripts', 'benchmark-tokens.mjs')],
+    { env: { ...process.env, TEMP: temp, TMP: temp, TMPDIR: temp }, maxBuffer: 8 * 1024 * 1024 });
+  assert.deepEqual(await readdir(temp), []);
 });

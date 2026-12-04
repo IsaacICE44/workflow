@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { MAIN, collect, format } from './consumo.mjs';
 
 const call = (id, input, cacheWrite, cacheRead, output, model = 'modelo-a') => JSON.stringify({
@@ -40,4 +43,19 @@ test('agrupa por agente e conta cada resposta uma vez', async () => {
   assert.equal(rows.find(row => row.agente === 'desconhecido').execucoes, 1);
   assert.equal(rows.length, 3);
   assert.match(format(rows), /\| workflow:code-reviewer \| 2 \| 203 \|/);
+});
+
+test('caracteres de controle nos nomes não chegam ao terminal', () => {
+  const table = format([{ agente: 'agente\u001b[31m\u0007', execucoes: 1, arranque: 1, chamadas: 1, entrada: 1, saida: 1, modelos: { 'modelo\u001b[0m': 1 } }]);
+  assert.doesNotMatch(table.replaceAll('\n', ''), /[\u0000-\u001f\u007f]/);
+  assert.match(table, /\| agente\[31m \| 1 \|/);
+});
+
+test('sem pasta informada, lê os transcripts de CLAUDE_CONFIG_DIR', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'consumo-'));
+  await mkdir(join(root, 'projects', 'projeto'), { recursive: true });
+  await writeFile(join(root, 'projects', 'projeto', 'sessao.jsonl'), call('m1', 10, 0, 0, 5));
+  const { stdout } = await promisify(execFile)(process.execPath, [fileURLToPath(new URL('./consumo.mjs', import.meta.url)), '--json'],
+    { env: { ...process.env, CLAUDE_CONFIG_DIR: root } });
+  assert.deepEqual(JSON.parse(stdout).map(row => [row.agente, row.entrada]), [[MAIN, 10]]);
 });

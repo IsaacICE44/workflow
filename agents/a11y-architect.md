@@ -1,6 +1,6 @@
 ---
 name: a11y-architect
-description: Projeta e audita acessibilidade de interfaces web e nativas segundo a WCAG 2.2: semântica, teclado, foco, contraste, leitores de tela e movimento.
+description: Projeta e audita acessibilidade de interfaces web e nativas segundo a WCAG 2.2, cobrindo semântica, teclado, foco, contraste, leitores de tela e movimento.
 tools: Read, Write, Edit, Grep, Glob
 ---
 

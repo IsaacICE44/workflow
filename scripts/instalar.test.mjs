@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, lstatSync } from 'node:fs';
+import { existsSync, lstatSync, rmSync, symlinkSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -30,7 +30,10 @@ test('instala as skills só nas IAs presentes, com os caminhos do plugin resolvi
   const main = await readFile(join(home, '.cursor', 'skills', 'workflow', 'SKILL.md'), 'utf8');
   assert.match(main, /^name: workflow$/m);
   assert.ok(main.includes(`${pluginPath}/library/agentes/CATALOGO.md`));
-  assert.ok(main.includes(`node ${pluginPath}/hooks/lembrar.mjs`));
+  assert.ok(main.includes(`node "${pluginPath}/hooks/lembrar.mjs"`));
+  assert.ok(!main.includes('../../docs/'));
+  const games = await readFile(join(home, '.cursor', 'skills', 'workflow', 'references', 'jogos.md'), 'utf8');
+  assert.ok(!games.includes('../../../'), 'referências relativas à pasta do plugin precisam virar caminho absoluto');
   assert.ok(main.includes('`workflow-brainstorming`'));
   assert.ok(!main.includes('../../library/'));
 
@@ -47,7 +50,15 @@ test('reinstalar não duplica, preserva pastas alheias e a remoção só tira o 
   await writeFile(join(foreign, 'SKILL.md'), 'de outra origem');
 
   install({ home });
+  const retired = join(home, '.cursor', 'skills', 'workflow-antiga');
+  const dangling = join(home, '.cursor', 'skills', 'workflow-writing-plans');
+  symlinkSync(join(home, '.workflow', 'skills', 'workflow-antiga'), retired, 'junction');
+  rmSync(dangling, { recursive: true, force: true });
+  symlinkSync(join(home, 'nao-existe'), dangling, 'junction');
   const [again] = install({ home });
+  assert.throws(() => lstatSync(retired), /ENOENT/);
+  assert.match(again, /workflow-writing-plans/);
+  rmSync(dangling, { recursive: true, force: true });
   assert.match(again, /já existiam e foram mantidas: workflow-brainstorming/);
   assert.equal(await readFile(join(foreign, 'SKILL.md'), 'utf8'), 'de outra origem');
   assert.ok(lstatSync(join(home, '.cursor', 'skills', 'workflow')).isSymbolicLink());

@@ -84,3 +84,25 @@ test('o início da sessão informa a memória e o comando de nota', async () => 
   assert.match(reply.hookSpecificOutput.additionalContext, /workflow:workflow/);
   assert.match(reply.hookSpecificOutput.additionalContext, /nota\.mjs/);
 });
+
+test('uma pasta de memória acima da raiz do repositório não é usada', async () => {
+  const parent = await mkdtemp(join(tmpdir(), 'acima-'));
+  const repository = join(parent, 'clonado');
+  await mkdir(join(parent, '.workflow-memoria'));
+  await mkdir(join(repository, '.git'), { recursive: true });
+  await mkdir(join(repository, 'src'));
+  assert.ok(memoryRoot(join(repository, 'src'), {}).startsWith(join(homedir(), '.workflow-memoria')));
+  const loose = join(parent, 'solto');
+  await mkdir(loose);
+  assert.ok(memoryRoot(loose, {}).startsWith(join(homedir(), '.workflow-memoria')));
+});
+
+test('a nota aceita a pasta de memória indicada e recusa detalhes grandes demais', async () => {
+  const memory = join(await mkdtemp(join(tmpdir(), 'memoria-')), 'indicada');
+  const saved = run(noteScript, ['--raiz', memory, 'pendencias', 'Revisar o cache', 'Falta medir o cache de imagens.']);
+  assert.equal(saved.status, 0, saved.stderr);
+  assert.ok(existsSync(join(memory, 'pendencias', 'revisar-o-cache.md')));
+  const large = run(noteScript, ['--raiz', memory, 'pendencias', 'Grande', 'Resumo.', 'x'.repeat(20001)]);
+  assert.equal(large.status, 1);
+  assert.match(large.stderr, /20000 caracteres/);
+});

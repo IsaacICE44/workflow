@@ -1,6 +1,6 @@
-# Ferramentas incluídas
+# Ferramentas de contexto
 
-No Claude Code, um hook do Workflow passa os comandos de terminal pelo RTK quando ele está instalado na máquina. O Watch fica sob demanda. O Workflow não muda o proxy.
+No Claude Code, um hook do Workflow passa os comandos de terminal pelo RTK quando ele está instalado na máquina. O Watch vem no pacote e fica sob demanda. O Context Mode, o RTK e o Headroom são instalados à parte.
 
 | Componente | Quando usar | Como usar |
 | --- | --- | --- |

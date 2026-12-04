@@ -4,7 +4,7 @@ import {
   symlinkSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const pluginRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -34,7 +34,7 @@ function notice(root) {
   return [
     `Pasta do plugin: \`${root}\`. Os caminhos \`scripts/\`, \`agents/\`, \`hooks/\`, \`docs/\` e \`library/\` citados abaixo ficam nela.`,
     'Neste cliente, as skills do Workflow se chamam `workflow-<nome>` e não há subagentes `workflow:*`: leia o arquivo do agente ou do perfil e siga-o.',
-    `Também não há rota nem memória automáticas. No início de uma tarefa, execute \`node ${root}/hooks/lembrar.mjs "<pedido resumido>"\` a partir da pasta do projeto e use as rotas e notas impressas.`,
+    `Também não há rota nem memória automáticas. No início de uma tarefa, execute \`node "${root}/hooks/lembrar.mjs" "<pedido resumido>"\` a partir da pasta do projeto e use as rotas e notas impressas.`,
   ].join(' ');
 }
 
@@ -47,6 +47,8 @@ function rewrite(text, skill, skills, root) {
     result = result
       .replaceAll('../../../library/', `${root}/library/`)
       .replaceAll('../../library/', `${root}/library/`)
+      .replaceAll('../../../docs/', `${root}/docs/`)
+      .replaceAll('../../docs/', `${root}/docs/`)
       .replaceAll('../../../README.md', `${root}/README.md`);
   }
   return result;
@@ -55,7 +57,7 @@ function rewrite(text, skill, skills, root) {
 function rewriteFolder(folder, skill, skills, root) {
   for (const entry of readdirSync(folder, { withFileTypes: true, recursive: true })) {
     if (!entry.isFile()) continue;
-    const path = join(entry.parentPath, entry.name);
+    const path = join(entry.parentPath ?? entry.path, entry.name);
     const bytes = readFileSync(path);
     if (bytes.length > MAX_TEXT_BYTES || bytes.includes(0)) continue;
     const text = bytes.toString('utf8');
@@ -72,10 +74,19 @@ const normalize = path => resolve(path.replace(/^\\\\\?\\/, '')).toLowerCase();
 
 function linkedTo(path, store) {
   try {
-    return lstatSync(path).isSymbolicLink() && normalize(readlinkSync(path)).startsWith(normalize(store));
+    return lstatSync(path).isSymbolicLink() && normalize(readlinkSync(path)).startsWith(normalize(store) + sep);
   } catch {
     return false;
   }
+}
+
+function present(path) {
+  try { return Boolean(lstatSync(path)); } catch { return false; }
+}
+
+function staleLinks(folder, store) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).filter(name => name.startsWith(MAIN)).map(name => join(folder, name)).filter(path => linkedTo(path, store));
 }
 
 function unlink(path) {
@@ -110,11 +121,11 @@ export function install({ home = homedir(), root = pluginRoot, remove = false } 
     const folder = join(base, 'skills');
     let linked = 0;
     const skipped = [];
+    for (const link of staleLinks(folder, store)) unlink(link);
     for (const skill of skills) {
       const link = join(folder, targetName(skill));
-      if (linkedTo(link, store)) unlink(link);
       if (remove) continue;
-      if (existsSync(link)) {
+      if (present(link)) {
         skipped.push(targetName(skill));
         continue;
       }

@@ -14,6 +14,8 @@ node scripts/revisao-local.mjs --listar
 node scripts/revisao-local.mjs pedido.txt relatorio.json 3
 ```
 
+O `-c` do `llama-server` não muda o tamanho dos lotes. O Workflow monta os lotes pelo campo `contexto` de cada modelo, que vale 2048 por padrão. Para os lotes usarem a janela de 16384, declare `"contexto": 16384` em cada entrada de `modelos` na configuração passada com `--config`.
+
 Uma configuração local, passada com `--config local.json`, troca endpoints, reatribui modelos e acrescenta agentes extras sem editar o script. Os endpoints precisam apontar para este computador (`127.0.0.1`, `localhost` ou `::1`).
 
 ```json
@@ -46,6 +48,6 @@ Os executores rodam em etapas que respeitam as dependências de `config/equipe.j
 
 Cada chamada tem duas tentativas. Um lote com JSON inválido é dividido ao meio; um parecer que continua inválido vira pendência, e a rodada segue. Aprovações feitas sobre um trecho truncado de entrega não contam como aprovação, e uma aprovação final com trechos truncados aparece como "aprovado pelos críticos com trechos truncados". Antes de iniciar um motor, o Workflow recusa uma porta já ocupada; ao encerrar, finaliza a árvore de processos e espera a porta ficar livre. Ctrl-C também encerra o motor carregado.
 
-Agentes de outros plugins instalados e ativos no Claude Code são lidos da própria instalação, sem cópia para o Workflow. `--instalados` lista os disponíveis, e `--incluir plugin:revisor` ou `--incluir "plugin:*"` os adiciona à equipe. Nomes com `reviewer`, `evaluator`, `analyzer`, `auditor` ou `sanitizer` entram como críticos e os demais como executores; `papeis` e `atribuicoes` na configuração ajustam papel e modelo.
+Agentes de outros plugins instalados e ativos no Claude Code são lidos da própria instalação, sem cópia para o Workflow. `--instalados` lista os disponíveis, e `--incluir plugin:revisor` ou `--incluir "plugin:*"` os adiciona à equipe. Nomes com `reviewer`, `evaluator`, `analyzer`, `auditor`, `sanitizer`, `critic` ou `critico` entram como críticos e os demais como executores; `papeis` e `atribuicoes` na configuração ajustam papel e modelo.
 
 Use um caminho de relatório novo a cada execução. Inclua objetivo, critérios de aceitação e evidências no pedido. A revisão local produz propostas. Os checks do perfil executam comandos configurados pelo projeto e registram os resultados. Para revisão visual, use `--imagem` com um modelo configurado para visão.

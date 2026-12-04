@@ -1,6 +1,6 @@
 ---
 name: performance-optimizer
-description: Encontra e corrige gargalos de desempenho com medição antes e depois: tempo, memória, renderização, consultas e tamanho de pacotes.
+description: Encontra e corrige gargalos de desempenho com medição antes e depois, em tempo, memória, renderização, consultas e tamanho de pacotes.
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 

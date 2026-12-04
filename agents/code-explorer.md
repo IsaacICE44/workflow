@@ -1,6 +1,6 @@
 ---
 name: code-explorer
-description: Mapeia como uma funcionalidade existente funciona: pontos de entrada, caminho de execução, dependências e arquivos relevantes, para orientar mudanças.
+description: Mapeia como uma funcionalidade existente funciona (pontos de entrada, caminho de execução, dependências e arquivos relevantes), para orientar mudanças.
 tools: Read, Grep, Glob
 ---
 

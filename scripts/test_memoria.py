@@ -1,12 +1,14 @@
 from contextlib import closing
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import threading
+import time
 import unittest
 
 from memoria import Memory
@@ -222,6 +224,70 @@ class MemoryTest(unittest.TestCase):
         self.assertIn("decisoes/sessao-login.md", paths)
         self.assertIn("descobertas/legado.md", paths)
 
+    def test_indice_corrompido_e_refeito(self):
+        self.record()
+        (self.root / "indice.sqlite").write_bytes(b"isto nao e um banco sqlite " * 200)
+        self.assertEqual(self.paths("login"), ["decisoes/sessao-login.md"])
+        (self.root / "indice.sqlite").write_bytes(b"lixo " * 2000)
+        self.record(response_id="r2", response="Texto 2.", notes=[{**NOTE, "assunto": "outra"}])
+        self.assertEqual(len(self.paths("login")), 2)
+
+    def test_busca_nao_espera_quem_esta_gravando(self):
+        self.record()
+        self.assertEqual(self.paths("login"), ["decisoes/sessao-login.md"])
+        (self.root / "decisoes" / "nova.md").write_text("# Nova\n\nOutro login.\n", encoding="utf-8")
+        with closing(sqlite3.connect(self.root / "indice.sqlite")) as writer:
+            writer.execute("BEGIN IMMEDIATE")
+            started = time.monotonic()
+            self.assertEqual(self.paths("login"), ["decisoes/sessao-login.md"])
+            self.assertLess(time.monotonic() - started, 6)
+            writer.rollback()
+        self.assertEqual(len(self.paths("login")), 2)
+
+    def test_nota_com_nome_livre_e_encontrada_e_lida(self):
+        self.record()
+        folder = self.root / "descobertas"
+        folder.mkdir()
+        (folder / "Minha Nota (v2).md").write_text("# Livre\n\nLogin pelo SSO.\n", encoding="utf-8")
+        (folder / "legado.md").write_bytes(b"# Legado\n\nSess\xe3o login antiga\n")
+        for path in ("descobertas/Minha Nota (v2).md", "descobertas/legado.md"):
+            self.assertIn(path, self.paths("login"))
+            self.assertIn("ogin", self.memory.read(path)[0])
+        with self.assertRaisesRegex(ValueError, "não encontrada"):
+            self.memory.read("descobertas/ausente.md")
+
+    def test_nota_grande_demais_fica_fora_do_indice(self):
+        self.record()
+        (self.root / "decisoes" / "enorme.md").write_text("# Enorme\n\n" + "login " * 200_000, encoding="utf-8")
+        self.assertEqual(self.paths("login"), ["decisoes/sessao-login.md"])
+
+    def test_prefixo_do_mesmo_termo_conta_uma_vez(self):
+        self.corpus()
+        self.assertEqual(self.paths("cach cache servidor", min_terms=2), [])
+        self.assertEqual(self.paths("cache servidor sessão login", min_terms=2),
+                         ["descobertas/sessao-login.md"])
+
+    def test_pasta_de_categoria_que_aponta_para_fora_e_recusada(self):
+        outside = TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        (Path(outside.name) / "segredo.md").write_text("# Segredo\n\nLogin externo.\n", encoding="utf-8")
+        link = self.root / "decisoes"
+        try:
+            os.symlink(outside.name, link, target_is_directory=True)
+        except OSError:
+            try:
+                import _winapi
+                _winapi.CreateJunction(outside.name, str(link))
+            except (ImportError, OSError):
+                self.skipTest("o sistema não permite criar o vínculo")
+        self.addCleanup(lambda: os.rmdir(link) if os.name == "nt" else os.unlink(link))
+        self.assertEqual(self.paths("login"), [])
+        with self.assertRaisesRegex(ValueError, "fora dela"):
+            self.record()
+        with self.assertRaises(ValueError):
+            self.memory.read("decisoes/segredo.md")
+        self.assertEqual([path.name for path in Path(outside.name).iterdir()], ["segredo.md"])
+
     def test_leitura_paginada(self):
         response = "ação é ü\r\n" * 600
         self.record(response=response)
@@ -248,6 +314,8 @@ class MemoryTest(unittest.TestCase):
                          (0, "respostas/w/impl/r1.txt"))
         done = self.cli("buscar", "sessão")
         self.assertIn("decisoes/sessao-login.md", done.stdout.decode("utf-8"))
+        done = self.cli("buscar", "sessão servidor", "--termos", "2")
+        self.assertEqual(done.stdout.decode("utf-8").strip(), "")
         done = self.cli("buscar", "--", "- sessão")
         self.assertIn("decisoes/sessao-login.md", done.stdout.decode("utf-8"))
         done = self.cli("ler", "decisoes/sessao-login.md", "--tamanho", "20")

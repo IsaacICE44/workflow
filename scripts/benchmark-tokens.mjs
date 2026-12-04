@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -134,4 +134,5 @@ try {
   console.log(JSON.stringify(results, null, 2));
 } finally {
   await new Promise(resolve => server.close(resolve));
+  await rm(dir, { recursive: true, force: true });
 }
